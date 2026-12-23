@@ -124,8 +124,12 @@ export class GridStack {
             const rotated = this.currentPiece.shape[0].map((_, index) =>
                 this.currentPiece.shape.map(row => row[index]).reverse()
             );
-            if (!this.checkCollision(this.currentPiece.x, this.currentPiece.y, rotated)) {
-                this.currentPiece.shape = rotated;
+            for (const kick of [0, -1, 1, -2, 2, -3, 3]) {
+                if (!this.checkCollision(this.currentPiece.x + kick, this.currentPiece.y, rotated)) {
+                    this.currentPiece.x += kick;
+                    this.currentPiece.shape = rotated;
+                    break;
+                }
             }
         } else if (action === 'A') {
             while (!this.checkCollision(this.currentPiece.x, this.currentPiece.y + 1, this.currentPiece.shape)) {

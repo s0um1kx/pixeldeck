@@ -49,6 +49,7 @@ export class MicroQuest {
             if (this.player.x === this.exit.x && this.player.y === this.exit.y) {
                 this.message = "Dungeon Cleared!";
                 this.audio.playSFX('select');
+                this.isVictory = true;
                 this.isGameOver = true;
             }
         }

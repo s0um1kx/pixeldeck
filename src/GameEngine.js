@@ -10,15 +10,20 @@ export class GameEngine {
         this.height = canvas.height = 170;
 
         this.state = 'IDLE'; // IDLE, CARD, PLAYING, GAME_OVER
+        this.paused = false;
         this.currentGameKey = null;
         this.currentGameInstance = null;
         this.animationFrameId = null;
+        this.lastFrameTime = null;
+        this.accumulator = 0;
+        this.fixedStepMs = 1000 / 60;
     }
 
     launchCard(gameKey, gameConstructor) {
         this.currentGameKey = gameKey;
         this.gameConstructor = gameConstructor;
         this.state = 'CARD';
+        this.paused = false;
         this.startLoop();
     }
 
@@ -26,10 +31,21 @@ export class GameEngine {
         if (!this.gameConstructor) return;
         this.currentGameInstance = new this.gameConstructor(this.width, this.height, this.audio);
         this.state = 'PLAYING';
+        this.paused = false;
+        this.accumulator = 0;
+        this.lastFrameTime = null;
     }
 
     stop() {
         this.state = 'IDLE';
+        this.paused = false;
+        this.accumulator = 0;
+        this.lastFrameTime = null;
+        if (this.currentGameInstance && typeof this.currentGameInstance.setHeld === 'function') {
+            this.currentGameInstance.setHeld('LEFT', false);
+            this.currentGameInstance.setHeld('RIGHT', false);
+        }
+        this.currentGameInstance = null;
         if (this.animationFrameId) {
             cancelAnimationFrame(this.animationFrameId);
             this.animationFrameId = null;
@@ -37,11 +53,21 @@ export class GameEngine {
         this.ctx.clearRect(0, 0, this.width, this.height);
     }
 
+    supportsHeld() {
+        return Boolean(this.currentGameInstance && typeof this.currentGameInstance.setHeld === 'function');
+    }
+
+    setHeld(action, isHeld) {
+        if (this.state !== 'PLAYING' || this.paused || !this.supportsHeld()) return false;
+        this.currentGameInstance.setHeld(action, isHeld);
+        return true;
+    }
+
     handleInput(action) {
         if (this.state === 'CARD') {
             const cardConfig = PRE_GAME_CARDS[this.currentGameKey];
-            
-            if (action === 'A') {
+
+            if (action === 'A' || action === 'START') {
                 // Prevent starting games marked as coming soon
                 if (cardConfig && cardConfig.comingSoon) {
                     return 'CONTINUE';
@@ -54,12 +80,24 @@ export class GameEngine {
                 return 'EXIT';
             }
         } else if (this.state === 'PLAYING' || this.state === 'GAME_OVER') {
-            // Allow exit on [B] press during both live gameplay and game over states
+            // Allow exit on [B] press during live gameplay, pause, and game over states
             if (action === 'B') {
                 this.audio.playSFX('back');
                 this.stop();
                 return 'EXIT';
             }
+            if (this.state === 'PLAYING' && action === 'START') {
+                this.paused = !this.paused;
+                this.lastFrameTime = null;
+                this.accumulator = 0;
+                if (this.paused && this.currentGameInstance && typeof this.currentGameInstance.setHeld === 'function') {
+                    this.currentGameInstance.setHeld('LEFT', false);
+                    this.currentGameInstance.setHeld('RIGHT', false);
+                }
+                this.audio.playSFX('nav');
+                return 'CONTINUE';
+            }
+            if (this.paused) return 'CONTINUE';
             if (this.currentGameInstance && typeof this.currentGameInstance.handleInput === 'function') {
                 this.currentGameInstance.handleInput(action);
             }
@@ -67,9 +105,26 @@ export class GameEngine {
         return 'CONTINUE';
     }
 
-    startLoop() {
-        const loop = () => {
+    stepFrame(timestamp) {
+        if (this.lastFrameTime === null) {
+            this.lastFrameTime = timestamp;
+        }
+        // Clamp delta so returning from a background tab does not fast-forward gameplay
+        const delta = Math.min(timestamp - this.lastFrameTime, 100);
+        this.lastFrameTime = timestamp;
+        this.accumulator += delta;
+
+        while (this.accumulator >= this.fixedStepMs) {
             this.update();
+            this.accumulator -= this.fixedStepMs;
+        }
+    }
+
+    startLoop() {
+        this.lastFrameTime = null;
+        this.accumulator = 0;
+        const loop = (timestamp) => {
+            this.stepFrame(timestamp);
             this.render();
             this.animationFrameId = requestAnimationFrame(loop);
         };
@@ -78,7 +133,7 @@ export class GameEngine {
     }
 
     update() {
-        if (this.state === 'PLAYING' && this.currentGameInstance) {
+        if (this.state === 'PLAYING' && !this.paused && this.currentGameInstance) {
             this.currentGameInstance.update();
             if (this.currentGameInstance.isGameOver) {
                 this.state = 'GAME_OVER';
@@ -94,13 +149,16 @@ export class GameEngine {
             PreGameCardRenderer.render(this.ctx, this.width, this.height, this.currentGameKey);
         } else if ((this.state === 'PLAYING' || this.state === 'GAME_OVER') && this.currentGameInstance) {
             this.currentGameInstance.render(this.ctx);
-            if (this.state === 'GAME_OVER') {
-                this.renderGameOver();
+            if (this.paused) {
+                this.renderOverlay('PAUSED', '[START] Resume');
+            } else if (this.state === 'GAME_OVER') {
+                const title = this.currentGameInstance.isVictory ? 'YOU WIN' : 'GAME OVER';
+                this.renderOverlay(title, 'Press [B] to Exit');
             }
         }
     }
 
-    renderGameOver() {
+    renderOverlay(title, subtitle) {
         this.ctx.fillStyle = 'rgba(26, 36, 5, 0.85)';
         this.ctx.fillRect(10, 55, 140, 60);
 
@@ -108,8 +166,8 @@ export class GameEngine {
         this.ctx.font = 'bold 12px "Courier New", monospace';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'alphabetic';
-        this.ctx.fillText('GAME OVER', 80, 80);
+        this.ctx.fillText(title, 80, 80);
         this.ctx.font = '9px "Courier New", monospace';
-        this.ctx.fillText('Press [B] to Exit', 80, 100);
+        this.ctx.fillText(subtitle, 80, 100);
     }
 }

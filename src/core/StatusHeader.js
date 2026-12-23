@@ -43,7 +43,7 @@ export class StatusHeader {
                 updateBatteryInfo();
                 battery.addEventListener('levelchange', updateBatteryInfo);
                 battery.addEventListener('chargingchange', updateBatteryInfo);
-            });
+            }).catch(() => this.renderBattery(1.0, false));
         } else {
             this.renderBattery(1.0, false);
         }

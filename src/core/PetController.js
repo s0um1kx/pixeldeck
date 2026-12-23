@@ -16,6 +16,7 @@ export class PetController {
     }
 
     triggerReaction(actionType, currentView) {
+        if (!this.petAvatar || !this.petState) return;
         if (this.reactionTimeout) clearTimeout(this.reactionTimeout);
 
         if (actionType === 'press') {
@@ -27,7 +28,7 @@ export class PetController {
         }
 
         this.reactionTimeout = setTimeout(() => {
-            if (currentView === 'games') {
+            if (currentView === 'game-active') {
                 this.petAvatar.textContent = this.petStates.game.face;
                 this.petState.textContent = this.petStates.game.label;
             } else {
@@ -39,6 +40,7 @@ export class PetController {
 
     initBlink() {
         setInterval(() => {
+            if (!this.petAvatar) return;
             if (this.petAvatar.textContent === this.petStates.idle.face) {
                 this.petAvatar.textContent = this.petStates.blink.face;
                 setTimeout(() => {

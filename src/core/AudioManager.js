@@ -9,52 +9,49 @@ export class AudioManager {
     }
 
     initAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
         if (!this.audioCtx) {
-            this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            this.audioCtx = new AudioCtx();
         }
         if (this.audioCtx.state === 'suspended') {
-            this.audioCtx.resume();
+            this.audioCtx.resume().catch(() => {});
         }
+        return true;
     }
 
     playSFX(type) {
         if (!this.isSFXOn) return;
-        this.initAudioContext();
+        const effectiveVol = (this.masterVolume / 100) * 0.15;
+        if (effectiveVol <= 0) return;
 
+        const presets = {
+            nav: { start: 320, end: 160, dur: 0.05 },
+            select: { start: 440, end: 880, dur: 0.08 },
+            back: { start: 520, end: 260, dur: 0.08 }
+        };
+        const preset = presets[type];
+        if (!preset || !this.initAudioContext()) return;
+
+        const now = this.audioCtx.currentTime;
         const osc = this.audioCtx.createOscillator();
         const gain = this.audioCtx.createGain();
-        const effectiveVol = (this.masterVolume / 100) * 0.15;
 
         osc.type = 'square';
-        gain.gain.setValueAtTime(effectiveVol, this.audioCtx.currentTime);
-
-        if (type === 'nav') {
-            osc.frequency.setValueAtTime(320, this.audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(160, this.audioCtx.currentTime + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.05);
-            osc.start();
-            osc.stop(this.audioCtx.currentTime + 0.05);
-        } else if (type === 'select') {
-            osc.frequency.setValueAtTime(440, this.audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(880, this.audioCtx.currentTime + 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.08);
-            osc.start();
-            osc.stop(this.audioCtx.currentTime + 0.08);
-        } else if (type === 'back') {
-            osc.frequency.setValueAtTime(520, this.audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(260, this.audioCtx.currentTime + 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 0.08);
-            osc.start();
-            osc.stop(this.audioCtx.currentTime + 0.08);
-        }
+        gain.gain.setValueAtTime(effectiveVol, now);
+        osc.frequency.setValueAtTime(preset.start, now);
+        osc.frequency.exponentialRampToValueAtTime(preset.end, now + preset.dur);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + preset.dur);
 
         osc.connect(gain);
         gain.connect(this.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + preset.dur);
     }
 
     startBGM() {
         if (!this.isMusicOn) return;
-        this.initAudioContext();
+        if (!this.initAudioContext()) return;
         this.stopBGM();
 
         const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
@@ -65,20 +62,23 @@ export class AudioManager {
         this.bgmGainNode.connect(this.audioCtx.destination);
 
         this.bgmInterval = setInterval(() => {
-            if (!this.isMusicOn) return;
+            if (!this.isMusicOn || this.masterVolume <= 0 || !this.audioCtx || this.audioCtx.state !== 'running') {
+                return;
+            }
+            const now = this.audioCtx.currentTime;
             const osc = this.audioCtx.createOscillator();
             const noteGain = this.audioCtx.createGain();
             osc.type = 'triangle';
             osc.frequency.value = notes[noteIdx];
 
-            noteGain.gain.setValueAtTime((this.masterVolume / 100) * 0.04, this.audioCtx.currentTime);
-            noteGain.gain.exponentialRampToValueAtTime(0.0001, this.audioCtx.currentTime + 0.18);
+            noteGain.gain.setValueAtTime((this.masterVolume / 100) * 0.04, now);
+            noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
 
             osc.connect(noteGain);
             noteGain.connect(this.bgmGainNode);
 
-            osc.start();
-            osc.stop(this.audioCtx.currentTime + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.18);
 
             noteIdx = (noteIdx + 1) % notes.length;
         }, 200);
@@ -88,6 +88,10 @@ export class AudioManager {
         if (this.bgmInterval) {
             clearInterval(this.bgmInterval);
             this.bgmInterval = null;
+        }
+        if (this.bgmGainNode) {
+            this.bgmGainNode.disconnect();
+            this.bgmGainNode = null;
         }
     }
 

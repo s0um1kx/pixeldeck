@@ -1,17 +1,97 @@
+const PLAYER_SPRITE = [
+    [0,0,0,0,1,1,0,0,0,0],
+    [0,0,0,1,1,1,1,0,0,0],
+    [0,0,0,1,0,0,1,0,0,0],
+    [1,0,1,1,1,1,1,1,0,1],
+    [1,1,1,1,1,1,1,1,1,1],
+    [1,1,0,1,1,1,1,0,1,1],
+    [1,0,0,1,0,0,1,0,0,1]
+];
+
+const UFO_SPRITE = [
+    [0,0,1,1,1,1,0,0],
+    [0,1,1,1,1,1,1,0],
+    [1,1,0,1,1,0,1,1],
+    [1,1,1,1,1,1,1,1],
+    [0,0,1,0,0,1,0,0]
+];
+
+const ALIEN_SPRITES = [
+    // Type 0: Top Scout
+    [
+        [
+            [0,0,0,1,1,1,0,0,0],
+            [0,0,1,1,1,1,1,0,0],
+            [0,1,1,0,1,0,1,1,0],
+            [1,1,1,1,1,1,1,1,1],
+            [1,0,1,0,0,0,1,0,1],
+            [0,0,0,1,0,1,0,0,0]
+        ],
+        [
+            [0,0,0,1,1,1,0,0,0],
+            [0,0,1,1,1,1,1,0,0],
+            [0,1,1,0,1,0,1,1,0],
+            [1,1,1,1,1,1,1,1,1],
+            [0,1,0,1,0,1,0,1,0],
+            [1,0,0,0,0,0,0,0,1]
+        ]
+    ],
+    // Type 1: Mid Warrior Crab
+    [
+        [
+            [1,0,0,0,0,0,0,0,1],
+            [0,1,0,1,1,1,0,1,0],
+            [0,1,1,1,1,1,1,1,0],
+            [1,1,0,1,1,1,0,1,1],
+            [1,1,1,1,1,1,1,1,1],
+            [0,0,1,0,0,0,1,0,0]
+        ],
+        [
+            [0,0,0,0,0,0,0,0,0],
+            [1,1,0,1,1,1,0,1,1],
+            [1,1,1,1,1,1,1,1,1],
+            [1,1,0,1,1,1,0,1,1],
+            [0,1,1,1,1,1,1,1,0],
+            [1,0,0,0,0,0,0,0,1]
+        ]
+    ],
+    // Type 2: Bottom Heavy Invader
+    [
+        [
+            [0,0,1,1,1,1,1,0,0],
+            [1,1,1,1,1,1,1,1,1],
+            [1,1,1,0,1,0,1,1,1],
+            [1,1,1,1,1,1,1,1,1],
+            [0,0,1,1,0,1,1,0,0],
+            [0,1,1,0,0,0,1,1,0]
+        ],
+        [
+            [0,0,1,1,1,1,1,0,0],
+            [1,1,1,1,1,1,1,1,1],
+            [1,1,1,0,1,0,1,1,1],
+            [1,1,1,1,1,1,1,1,1],
+            [0,1,1,0,0,0,1,1,0],
+            [1,0,0,0,0,0,0,0,1]
+        ]
+    ]
+];
+
 export class CosmicGrid {
     constructor(width, height, audioManager) {
         this.width = width;
         this.height = height;
         this.audio = audioManager;
 
-        // Player configuration
+        // Player configuration (matches PLAYER_SPRITE dimensions)
         this.player = {
-            x: width / 2 - 6,
+            x: width / 2 - 5,
             y: height - 16,
-            width: 12,
-            height: 8,
+            width: PLAYER_SPRITE[0].length,
+            height: PLAYER_SPRITE.length,
             speed: 2.2
         };
+
+        this.held = { LEFT: false, RIGHT: false };
 
         this.bullets = [];
         this.aliens = [];
@@ -51,8 +131,8 @@ export class CosmicGrid {
                 this.aliens.push({
                     x: 14 + c * 21,
                     y: 24 + r * 13,
-                    width: 11,
-                    height: 8,
+                    width: ALIEN_SPRITES[r][0][0].length,
+                    height: ALIEN_SPRITES[r][0].length,
                     type: r, // 0: Top/Scout, 1: Mid/Warrior, 2: Bot/Heavy
                     alive: true
                 });
@@ -62,10 +142,10 @@ export class CosmicGrid {
 
     spawnUFO() {
         this.ufo = {
-            x: -12,
+            x: -UFO_SPRITE[0].length,
             y: 16,
-            width: 12,
-            height: 6,
+            width: UFO_SPRITE[0].length,
+            height: UFO_SPRITE.length,
             speed: 1
         };
     }
@@ -82,13 +162,30 @@ export class CosmicGrid {
         }
     }
 
-    handleInput(action) {
-        if (this.isGameOver) return;
+    setHeld(action, isHeld) {
+        if (action !== 'LEFT' && action !== 'RIGHT') return;
+        const next = Boolean(isHeld);
+        // Step immediately on press so fast taps and sub-frame clicks still move the ship
+        if (next && !this.held[action]) {
+            this.movePlayer(action);
+        }
+        this.held[action] = next;
+    }
 
+    movePlayer(action) {
+        if (this.isGameOver) return;
         if (action === 'LEFT') {
             this.player.x = Math.max(4, this.player.x - this.player.speed);
         } else if (action === 'RIGHT') {
             this.player.x = Math.min(this.width - this.player.width - 4, this.player.x + this.player.speed);
+        }
+    }
+
+    handleInput(action) {
+        if (this.isGameOver) return;
+
+        if (action === 'LEFT' || action === 'RIGHT') {
+            this.movePlayer(action);
         } else if (action === 'A') {
             if (this.bullets.length < 3) {
                 this.bullets.push({
@@ -105,6 +202,14 @@ export class CosmicGrid {
 
     update() {
         if (this.isGameOver) return;
+
+        // 0. Continuous horizontal movement while held
+        if (this.held.LEFT) {
+            this.movePlayer('LEFT');
+        }
+        if (this.held.RIGHT) {
+            this.movePlayer('RIGHT');
+        }
 
         // 1. Update Starfield
         this.stars.forEach(s => {
@@ -248,95 +353,18 @@ export class CosmicGrid {
             ctx.fillRect(Math.floor(s.x), Math.floor(s.y), 1, 1);
         });
 
-        // Player Fighter Sprite (Detailed dual-wing laser ship)
-        const playerSprite = [
-            [0,0,0,0,1,1,0,0,0,0],
-            [0,0,0,1,1,1,1,0,0,0],
-            [0,0,0,1,0,0,1,0,0,0],
-            [1,0,1,1,1,1,1,1,0,1],
-            [1,1,1,1,1,1,1,1,1,1],
-            [1,1,0,1,1,1,1,0,1,1],
-            [1,0,0,1,0,0,1,0,0,1]
-        ];
-        this.drawSprite(ctx, playerSprite, this.player.x, this.player.y);
+        // Player Fighter Sprite
+        this.drawSprite(ctx, PLAYER_SPRITE, this.player.x, this.player.y);
 
         // UFO Sprite
         if (this.ufo) {
-            const ufoSprite = [
-                [0,0,1,1,1,1,0,0],
-                [0,1,1,1,1,1,1,0],
-                [1,1,0,1,1,0,1,1],
-                [1,1,1,1,1,1,1,1],
-                [0,0,1,0,0,1,0,0]
-            ];
-            this.drawSprite(ctx, ufoSprite, this.ufo.x, this.ufo.y);
+            this.drawSprite(ctx, UFO_SPRITE, this.ufo.x, this.ufo.y);
         }
-
-        // Animated Alien Sprites
-        const alienSprites = [
-            // Type 0: Top Scout
-            [
-                [
-                    [0,0,0,1,1,1,0,0,0],
-                    [0,0,1,1,1,1,1,0,0],
-                    [0,1,1,0,1,0,1,1,0],
-                    [1,1,1,1,1,1,1,1,1],
-                    [1,0,1,0,0,0,1,0,1],
-                    [0,0,0,1,0,1,0,0,0]
-                ],
-                [
-                    [0,0,0,1,1,1,0,0,0],
-                    [0,0,1,1,1,1,1,0,0],
-                    [0,1,1,0,1,0,1,1,0],
-                    [1,1,1,1,1,1,1,1,1],
-                    [0,1,0,1,0,1,0,1,0],
-                    [1,0,0,0,0,0,0,0,1]
-                ]
-            ],
-            // Type 1: Mid Warrior Crab
-            [
-                [
-                    [1,0,0,0,0,0,0,0,1],
-                    [0,1,0,1,1,1,0,1,0],
-                    [0,1,1,1,1,1,1,1,0],
-                    [1,1,0,1,1,1,0,1,1],
-                    [1,1,1,1,1,1,1,1,1],
-                    [0,0,1,0,0,0,1,0,0]
-                ],
-                [
-                    [0,0,0,0,0,0,0,0,0],
-                    [1,1,0,1,1,1,0,1,1],
-                    [1,1,1,1,1,1,1,1,1],
-                    [1,1,0,1,1,1,0,1,1],
-                    [0,1,1,1,1,1,1,1,0],
-                    [1,0,0,0,0,0,0,0,1]
-                ]
-            ],
-            // Type 2: Bottom Heavy Invader
-            [
-                [
-                    [0,0,1,1,1,1,1,0,0],
-                    [1,1,1,1,1,1,1,1,1],
-                    [1,1,1,0,1,0,1,1,1],
-                    [1,1,1,1,1,1,1,1,1],
-                    [0,0,1,1,0,1,1,0,0],
-                    [0,1,1,0,0,0,1,1,0]
-                ],
-                [
-                    [0,0,1,1,1,1,1,0,0],
-                    [1,1,1,1,1,1,1,1,1],
-                    [1,1,1,0,1,0,1,1,1],
-                    [1,1,1,1,1,1,1,1,1],
-                    [0,1,1,0,0,0,1,1,0],
-                    [1,0,0,0,0,0,0,0,1]
-                ]
-            ]
-        ];
 
         // Render Aliens
         this.aliens.forEach(a => {
             if (a.alive) {
-                const sprite = alienSprites[a.type][this.animFrame];
+                const sprite = ALIEN_SPRITES[a.type][this.animFrame];
                 this.drawSprite(ctx, sprite, a.x, a.y);
             }
         });
