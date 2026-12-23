@@ -7,7 +7,8 @@ export const PRE_GAME_CARDS = {
             { key: '[D-Pad Up]', action: 'Rotate' },
             { key: '[D-Pad Down]', action: 'Soft Drop' },
             { key: '[A Button]', action: 'Hard Drop' },
-            { key: '[B Button]', action: 'Hold' }
+            { key: '[START]', action: 'Pause' },
+            { key: '[B Button]', action: 'Exit' }
         ],
         tip: null,
         comingSoon: false
@@ -18,7 +19,8 @@ export const PRE_GAME_CARDS = {
         controls: [
             { key: '[D-Pad L/R]', action: 'Move Ship' },
             { key: '[A Button]', action: 'Fire Laser' },
-            { key: '[B Button]', action: 'Deploy Shield' }
+            { key: '[START]', action: 'Pause' },
+            { key: '[B Button]', action: 'Exit' }
         ],
         tip: 'TIP: Shoot UFOs for bonus points!',
         comingSoon: false
@@ -28,7 +30,8 @@ export const PRE_GAME_CARDS = {
         goal: ['Goal: Eat data bugs & grow', 'without hitting walls.'],
         controls: [
             { key: '[D-Pad]', action: 'Change Dir' },
-            { key: '[A Button]', action: 'Boost Speed' }
+            { key: '[START]', action: 'Pause' },
+            { key: '[B Button]', action: 'Exit' }
         ],
         tip: 'TIP: Avoid biting your own tail!',
         comingSoon: false

@@ -33,7 +33,7 @@ export class PocketJumper {
         if (this.isGameOver) return;
 
         this.player.vy += 0.35; // Gravity
-        this.player.x += this.player.vx;
+        this.player.x = Math.max(0, Math.min(this.width - this.player.w, this.player.x + this.player.vx));
         this.player.y += this.player.vy;
         this.player.vx *= 0.8; // Friction
 
@@ -55,10 +55,14 @@ export class PocketJumper {
             this.audio.playSFX('back');
         }
 
-        // Win Flag
-        if (this.player.x + this.player.w >= this.flag.x && this.player.y <= this.flag.y + this.flag.h) {
+        // Win Flag (full 4-edge AABB overlap)
+        if (this.player.x + this.player.w > this.flag.x &&
+            this.player.x < this.flag.x + this.flag.w &&
+            this.player.y + this.player.h > this.flag.y &&
+            this.player.y < this.flag.y + this.flag.h) {
             this.score += 500;
             this.audio.playSFX('select');
+            this.isVictory = true;
             this.isGameOver = true;
         }
     }

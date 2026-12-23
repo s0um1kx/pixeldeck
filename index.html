@@ -8,8 +8,6 @@
 </head>
 <body>
 
-    <div class="workspace-grid"></div>
-
     <div class="console-body">
         <div class="screen-container">
             <div class="bezel-middle-row">
@@ -87,8 +85,8 @@
   [ ACTION ]    [ INPUT ]
   Move/D-Pad : Arrow Keys
   Action / A : Z Key
-  Cancel / B : X Key
-  Pause Menu : Enter / ESC
+  Exit / B   : X / ESC
+  Pause Game : Enter
 
 ======================
  Press [B/ESC] to Return</pre>
@@ -122,7 +120,7 @@ To read our dev logs,
 community highlights, and
 long-form articles, visit:
 
-https://tinyurl.com/ypmdxy2x
+<a href="./blog/index.html" style="color: #1a2405;">./blog/index.html</a>
 
 ==========================
 Press [B/ESC] to Return
@@ -163,7 +161,7 @@ Send your resume to:
 <b class="highlighted-email">soumik.workmail</b>
 <b class="highlighted-email">@gmail.com</b>
 ======================
-Press [B] to Return</pre>
+Press [B/ESC] to Return</pre>
                         </div>
 
                         <!-- LEGAL NOTICE MENU VIEW -->
@@ -180,14 +178,13 @@ Press [B] to Return</pre>
                         <div id="view-privacy" class="screen-view">
                             <pre class="legal-retro-block">
 ========================
-PRIVACY & TERMS
+PRIVACY POLICY
 ========================
 
-To view our legal terms,
-enter this short link
-into your browser:
+To view our privacy policy,
+open the local page:
 
-https://tinyurl.com/32nnv343
+<a href="./legal/privacy.html" style="color: #1a2405;">./legal/privacy.html</a>
 
 ========================
 Press [B/ESC] to Return
@@ -202,10 +199,9 @@ TERMS OF SERVICE
 ========================
 
 To view our terms of service,
-enter this short link
-into your browser:
+open the local page:
 
-https://tinyurl.com/3yfhxuxk
+<a href="./legal/terms.html" style="color: #1a2405;">./legal/terms.html</a>
 
 ========================
 Press [B/ESC] to Return
@@ -220,10 +216,9 @@ MIT LICENSE
 ========================
 
 To view our MIT license,
-enter this short link
-into your browser:
+open the local page:
 
-https://tinyurl.com/3nzbejkc
+<a href="./legal/license.html" style="color: #1a2405;">./legal/license.html</a>
 
 ========================
 Press [B/ESC] to Return
@@ -248,22 +243,22 @@ Press [B/ESC] to Return
         <div class="controls-container">
             <div class="dpad-wrapper">
                 <div class="dpad">
-                    <button class="dpad-btn up" id="btn-up"></button>
-                    <button class="dpad-btn left" id="btn-left"></button>
+                    <button class="dpad-btn up" id="btn-up" aria-label="Up"></button>
+                    <button class="dpad-btn left" id="btn-left" aria-label="Left"></button>
                     <div class="dpad-center"></div>
-                    <button class="dpad-btn right" id="btn-right"></button>
-                    <button class="dpad-btn down" id="btn-down"></button>
+                    <button class="dpad-btn right" id="btn-right" aria-label="Right"></button>
+                    <button class="dpad-btn down" id="btn-down" aria-label="Down"></button>
                     <div class="center-pivot-recess"></div>
                 </div>
             </div>
 
             <div class="action-buttons-zone">
                 <div class="btn-label-pair position-b">
-                    <button class="action-btn btn-b" id="btn-b"></button>
+                    <button class="action-btn btn-b" id="btn-b" aria-label="B Button"></button>
                     <span class="chassis-btn-label">B</span>
                 </div>
                 <div class="btn-label-pair position-a">
-                    <button class="action-btn btn-a" id="btn-a"></button>
+                    <button class="action-btn btn-a" id="btn-a" aria-label="A Button"></button>
                     <span class="chassis-btn-label">A</span>
                 </div>
             </div>
@@ -271,11 +266,11 @@ Press [B/ESC] to Return
 
         <div class="menu-buttons-deck">
             <div class="pill-pair">
-                <button class="pill-btn" id="btn-select"></button>
+                <button class="pill-btn" id="btn-select" aria-label="Select"></button>
                 <span>SELECT</span>
             </div>
             <div class="pill-pair">
-                <button class="pill-btn" id="btn-start"></button>
+                <button class="pill-btn" id="btn-start" aria-label="Start"></button>
                 <span>START</span>
             </div>
         </div>

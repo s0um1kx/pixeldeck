@@ -39,17 +39,23 @@ The interface is optimized for standard desktop keyboard layouts:
 | :--- | :--- |
 | **D-Pad Direction** | Arrow Keys |
 | **Action A** | `Z` Key |
-| **Action B** | `X` Key |
-| **System Menu** | `Enter` / `ESC` |
+| **Action B / Exit** | `X` Key / `ESC` |
+| **Pause / Start** | `Enter` |
 
 ## 📁 Project Structure
 ```text
 /
+├── blog/             # Product blog and devlog page
+├── legal/            # Legal docs (Terms, Privacy, License) and shared CSS
 ├── src/
-│   ├── core/         # Engine core: Audio, Controllers, Engine Logic
+│   ├── app.js        # UI navigation and input wiring
+│   ├── core/         # Engine core: Audio, Pet, Status Header
 │   ├── games/        # Individual game modules
-│   ├── legal/        # Legal docs (Terms, Privacy, License)
-│   └── styles/       # CSS/SCSS layout and themes
+│   ├── GameEngine.js # Fixed-timestep loop, pause, and overlay state
+│   └── PreGameCard.js# Pre-game control cards
 ├── index.html        # Main application entry point
+├── style.css         # Console layout and theme styles
+├── test.mjs          # Node assert-based game logic tests
 ├── LICENSE           # Project license
 └── README.md         # Project documentation
+```

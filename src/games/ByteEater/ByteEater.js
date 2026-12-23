@@ -5,7 +5,6 @@ export class ByteEater {
         this.audio = audioManager;
 
         this.gridSize = 8;
-        this.margin = 16;
         this.playArea = {
             x: 8,
             y: 20,
@@ -51,6 +50,7 @@ export class ByteEater {
         }
         if (free.length === 0) {
             this.food = null;
+            this.isVictory = true;
             this.isGameOver = true;
             return false;
         }

@@ -18,12 +18,35 @@ const viewport = document.querySelector('.game-viewport');
 const gameCanvas = document.createElement('canvas');
 gameCanvas.id = 'retro-game-canvas';
 gameCanvas.style.display = 'none';
-gameCanvas.style.width = '100%';
+gameCanvas.style.width = 'auto';
 gameCanvas.style.height = '100%';
+gameCanvas.style.maxWidth = '100%';
+gameCanvas.style.margin = '0 auto';
 gameCanvas.style.imageRendering = 'pixelated';
 viewport.appendChild(gameCanvas);
 
 const gameEngine = new GameEngine(gameCanvas, audio);
+
+let audioUnlocked = false;
+function unlockAudio() {
+    if (audioUnlocked) return;
+    if (audio.isMusicOn && !audio.bgmInterval) {
+        audio.startBGM();
+    } else if (!audio.audioCtx) {
+        audio.initAudioContext();
+    } else if (audio.audioCtx.state === 'suspended') {
+        audio.audioCtx.resume().catch(() => {});
+    }
+    if (audio.audioCtx && audio.audioCtx.state === 'running') {
+        audioUnlocked = true;
+        window.removeEventListener('click', unlockAudio);
+        window.removeEventListener('touchend', unlockAudio);
+        window.removeEventListener('keydown', unlockAudio);
+    }
+}
+window.addEventListener('click', unlockAudio);
+window.addEventListener('touchend', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
 
 let currentView = 'main-menu'; 
 let currentSelectionIndex = 0; 
@@ -97,41 +120,16 @@ function renderAudioView() {
     }
 }
 
-function updateMenuVisuals(viewKey) {
-    const menuItems = views[viewKey].querySelectorAll('.menu-item');
-    menuItems.forEach((node, i) => {
-        if (i === currentSelectionIndex) {
+function updateListVisuals(viewKey, selector, activeIndex) {
+    const items = views[viewKey].querySelectorAll(selector);
+    items.forEach((node, i) => {
+        const label = node.textContent.replace(/^>\s*/, '');
+        if (i === activeIndex) {
             node.classList.add('active');
-            node.textContent = `> ${node.textContent.replace(/^>\s*/, '')}`;
+            node.textContent = `> ${label}`;
         } else {
             node.classList.remove('active');
-            node.textContent = node.textContent.replace(/^>\s*/, '');
-        }
-    });
-}
-
-function updateSubMenuVisuals(viewKey) {
-    const subItems = views[viewKey].querySelectorAll('.submenu-item');
-    subItems.forEach((node, i) => {
-        if (i === currentSubSelectionIndex) {
-            node.classList.add('active');
-            node.textContent = `> ${node.textContent.replace(/^>\s*/, '')}`;
-        } else {
-            node.classList.remove('active');
-            node.textContent = node.textContent.replace(/^>\s*/, '');
-        }
-    });
-}
-
-function updateLegalMenuVisuals() {
-    const legalItems = views['legal'].querySelectorAll('.legal-item');
-    legalItems.forEach((node, i) => {
-        if (i === currentLegalSelectionIndex) {
-            node.classList.add('active');
-            node.textContent = `> ${node.textContent.replace(/^>\s*/, '')}`;
-        } else {
-            node.classList.remove('active');
-            node.textContent = node.textContent.replace(/^>\s*/, '');
+            node.textContent = label;
         }
     });
 }
@@ -165,11 +163,11 @@ function changeView(targetView) {
     }
     
     if (targetView === 'main-menu') {
-        updateMenuVisuals(targetView);
+        updateListVisuals(targetView, '.menu-item', currentSelectionIndex);
     } else if (targetView === 'games' || targetView === 'settings' || targetView === 'about') {
-        updateSubMenuVisuals(targetView);
+        updateListVisuals(targetView, '.submenu-item', currentSubSelectionIndex);
     } else if (targetView === 'legal') {
-        updateLegalMenuVisuals();
+        updateListVisuals('legal', '.legal-item', currentLegalSelectionIndex);
     }
 
     pet.triggerReaction('nav', currentView);
@@ -187,6 +185,7 @@ function launchGame(index) {
     currentView = 'game-active';
 
     gameEngine.launchCard(game.name, game.cls);
+    pet.triggerReaction('nav', currentView);
 }
 
 function handleGameInput(action) {
@@ -210,17 +209,17 @@ document.getElementById('btn-up').addEventListener('click', () => {
     if (currentView === 'main-menu') {
         if (currentSelectionIndex > 0) {
             currentSelectionIndex--;
-            updateMenuVisuals(currentView);
+            updateListVisuals(currentView, '.menu-item', currentSelectionIndex);
         }
     } else if (currentView === 'games' || currentView === 'settings' || currentView === 'about') {
         if (currentSubSelectionIndex > 0) {
             currentSubSelectionIndex--;
-            updateSubMenuVisuals(currentView);
+            updateListVisuals(currentView, '.submenu-item', currentSubSelectionIndex);
         }
     } else if (currentView === 'legal') {
         if (currentLegalSelectionIndex > 0) {
             currentLegalSelectionIndex--;
-            updateLegalMenuVisuals();
+            updateListVisuals('legal', '.legal-item', currentLegalSelectionIndex);
         }
     } else if (currentView === 'audio') {
         if (currentAudioIndex > 0) {
@@ -243,19 +242,19 @@ document.getElementById('btn-down').addEventListener('click', () => {
         const items = views[currentView].querySelectorAll('.menu-item');
         if (currentSelectionIndex < items.length - 1) {
             currentSelectionIndex++;
-            updateMenuVisuals(currentView);
+            updateListVisuals(currentView, '.menu-item', currentSelectionIndex);
         }
     } else if (currentView === 'games' || currentView === 'settings' || currentView === 'about') {
         const subItems = views[currentView].querySelectorAll('.submenu-item');
         if (currentSubSelectionIndex < subItems.length - 1) {
             currentSubSelectionIndex++;
-            updateSubMenuVisuals(currentView);
+            updateListVisuals(currentView, '.submenu-item', currentSubSelectionIndex);
         }
     } else if (currentView === 'legal') {
         const legalItems = views['legal'].querySelectorAll('.legal-item');
         if (currentLegalSelectionIndex < legalItems.length - 1) {
             currentLegalSelectionIndex++;
-            updateLegalMenuVisuals();
+            updateListVisuals('legal', '.legal-item', currentLegalSelectionIndex);
         }
     } else if (currentView === 'audio') {
         if (currentAudioIndex < 2) {
@@ -265,10 +264,26 @@ document.getElementById('btn-down').addEventListener('click', () => {
     }
 });
 
-document.getElementById('btn-left').addEventListener('click', () => {
+function bindHoldButton(id, action) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('pointerdown', () => {
+        if (currentView === 'game-active') gameEngine.setHeld(action, true);
+    });
+    const release = () => gameEngine.setHeld(action, false);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+}
+
+bindHoldButton('btn-left', 'LEFT');
+bindHoldButton('btn-right', 'RIGHT');
+
+document.getElementById('btn-left').addEventListener('click', (e) => {
     pet.triggerReaction('press', currentView);
 
     if (currentView === 'game-active') {
+        if (e.detail > 0 && gameEngine.supportsHeld()) return;
         handleGameInput('LEFT');
         return;
     }
@@ -288,10 +303,11 @@ document.getElementById('btn-left').addEventListener('click', () => {
     }
 });
 
-document.getElementById('btn-right').addEventListener('click', () => {
+document.getElementById('btn-right').addEventListener('click', (e) => {
     pet.triggerReaction('press', currentView);
 
     if (currentView === 'game-active') {
+        if (e.detail > 0 && gameEngine.supportsHeld()) return;
         handleGameInput('RIGHT');
         return;
     }
@@ -345,17 +361,24 @@ document.getElementById('btn-a').addEventListener('click', () => {
 });
 
 document.getElementById('btn-b').addEventListener('click', () => {
-    pet.triggerReaction('press', currentView);
-
     if (currentView === 'game-active') {
+        pet.triggerReaction('press', currentView);
         handleGameInput('B');
         return;
     }
 
-    audio.playSFX('back');
     const fallbackView = backNavigationMap[currentView];
     if (fallbackView) {
+        pet.triggerReaction('press', currentView);
+        audio.playSFX('back');
         changeView(fallbackView);
+    }
+});
+
+document.getElementById('btn-start').addEventListener('click', () => {
+    if (currentView === 'game-active') {
+        pet.triggerReaction('press', currentView);
+        handleGameInput('START');
     }
 });
 
@@ -370,15 +393,47 @@ const keyboardMap = {
     'Shift': 'btn-select'
 };
 
+const holdKeyActions = {
+    'btn-left': 'LEFT',
+    'btn-right': 'RIGHT'
+};
+
 window.addEventListener('keydown', (event) => {
     const targetedId = keyboardMap[event.key];
-    if (targetedId) {
-        event.preventDefault();
-        const visualNode = document.getElementById(targetedId);
-        if (visualNode) {
-            visualNode.click();
-            visualNode.classList.add('keyboard-active');
-            setTimeout(() => visualNode.classList.remove('keyboard-active'), 100);
-        }
+    if (!targetedId) return;
+
+    event.preventDefault();
+    const visualNode = document.getElementById(targetedId);
+    const holdAction = holdKeyActions[targetedId];
+
+    if (currentView === 'game-active' && holdAction && gameEngine.supportsHeld()) {
+        if (!event.repeat) gameEngine.setHeld(holdAction, true);
+        if (visualNode) visualNode.classList.add('keyboard-active');
+        return;
     }
+
+    if (visualNode) {
+        visualNode.click();
+        visualNode.classList.add('keyboard-active');
+        setTimeout(() => visualNode.classList.remove('keyboard-active'), 100);
+    }
+});
+
+window.addEventListener('keyup', (event) => {
+    const targetedId = keyboardMap[event.key];
+    const holdAction = targetedId && holdKeyActions[targetedId];
+    if (holdAction) {
+        gameEngine.setHeld(holdAction, false);
+        const visualNode = document.getElementById(targetedId);
+        if (visualNode) visualNode.classList.remove('keyboard-active');
+    }
+});
+
+window.addEventListener('blur', () => {
+    gameEngine.setHeld('LEFT', false);
+    gameEngine.setHeld('RIGHT', false);
+    Object.keys(holdKeyActions).forEach(id => {
+        const visualNode = document.getElementById(id);
+        if (visualNode) visualNode.classList.remove('keyboard-active');
+    });
 });
