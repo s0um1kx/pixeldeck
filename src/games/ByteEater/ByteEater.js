@@ -42,13 +42,20 @@ export class ByteEater {
     }
 
     spawnFood() {
-        let valid = false;
-        while (!valid) {
-            this.food.x = Math.floor(Math.random() * this.playArea.cols);
-            this.food.y = Math.floor(Math.random() * this.playArea.rows);
-
-            valid = !this.snake.some(segment => segment.x === this.food.x && segment.y === this.food.y);
+        const occupied = new Set(this.snake.map(s => `${s.x},${s.y}`));
+        const free = [];
+        for (let y = 0; y < this.playArea.rows; y++) {
+            for (let x = 0; x < this.playArea.cols; x++) {
+                if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+            }
         }
+        if (free.length === 0) {
+            this.food = null;
+            this.isGameOver = true;
+            return false;
+        }
+        this.food = free[Math.floor(Math.random() * free.length)];
+        return true;
     }
 
     spawnEatParticles(gx, gy) {
@@ -114,8 +121,11 @@ export class ByteEater {
             return;
         }
 
-        // Self Collision
-        if (this.snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+        const willEat = Boolean(this.food && head.x === this.food.x && head.y === this.food.y);
+
+        // Self Collision (tail tip vacates its cell on a non-eating move)
+        const body = willEat ? this.snake : this.snake.slice(0, -1);
+        if (body.some(segment => segment.x === head.x && segment.y === head.y)) {
             this.isGameOver = true;
             return;
         }
@@ -123,7 +133,7 @@ export class ByteEater {
         this.snake.unshift(head);
 
         // Food Eating
-        if (head.x === this.food.x && head.y === this.food.y) {
+        if (willEat) {
             this.score += 10;
             this.spawnEatParticles(this.food.x, this.food.y);
             this.spawnFood();
@@ -205,16 +215,18 @@ export class ByteEater {
         ctx.strokeRect(bx, by, bw, bh);
 
         // 3. Render Food ("Byte" Sprite with pulse)
-        const fx = this.playArea.x + this.food.x * this.gridSize;
-        const fy = this.playArea.y + this.food.y * this.gridSize;
+        if (this.food) {
+            const fx = this.playArea.x + this.food.x * this.gridSize;
+            const fy = this.playArea.y + this.food.y * this.gridSize;
 
-        ctx.fillStyle = DARK;
-        ctx.fillRect(fx + 2, fy + 1, 4, 6);
-        ctx.fillRect(fx + 1, fy + 2, 6, 4);
+            ctx.fillStyle = DARK;
+            ctx.fillRect(fx + 2, fy + 1, 4, 6);
+            ctx.fillRect(fx + 1, fy + 2, 6, 4);
 
-        if (Math.floor(this.animTick / 15) % 2 === 0) {
-            ctx.fillStyle = '#8b9d2e';
-            ctx.fillRect(fx + 3, fy + 3, 2, 2);
+            if (Math.floor(this.animTick / 15) % 2 === 0) {
+                ctx.fillStyle = '#8b9d2e';
+                ctx.fillRect(fx + 3, fy + 3, 2, 2);
+            }
         }
 
         // 4. Render Snake
