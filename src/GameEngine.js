@@ -6,8 +6,8 @@ export class GameEngine {
         this.ctx = canvas.getContext('2d');
         this.audio = audioManager;
         
-        this.width = canvas.width = 160;
-        this.height = canvas.height = 170;
+        this.width = canvas.width = 400;
+        this.height = canvas.height = 160;
 
         this.state = 'IDLE'; // IDLE, CARD, PLAYING, GAME_OVER
         this.paused = false;
@@ -159,15 +159,20 @@ export class GameEngine {
     }
 
     renderOverlay(title, subtitle) {
+        const boxW = Math.min(180, this.width - 20);
+        const boxH = 60;
+        const boxX = Math.floor((this.width - boxW) / 2);
+        const boxY = Math.floor((this.height - boxH) / 2);
+
         this.ctx.fillStyle = 'rgba(26, 36, 5, 0.85)';
-        this.ctx.fillRect(10, 55, 140, 60);
+        this.ctx.fillRect(boxX, boxY, boxW, boxH);
 
         this.ctx.fillStyle = '#8b9d2e';
         this.ctx.font = 'bold 12px "Courier New", monospace';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'alphabetic';
-        this.ctx.fillText(title, 80, 80);
+        this.ctx.fillText(title, this.width / 2, boxY + 25);
         this.ctx.font = '9px "Courier New", monospace';
-        this.ctx.fillText(subtitle, 80, 100);
+        this.ctx.fillText(subtitle, this.width / 2, boxY + 45);
     }
 }

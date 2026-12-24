@@ -69,8 +69,9 @@ export class PreGameCardRenderer {
 
         ctx.fillStyle = LCD_TEXT;
         ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
 
-        // Header Title Box
+        // Header Title Box across the top
         ctx.strokeRect(7, 7, width - 14, 20);
         ctx.font = 'bold 11px monospace';
         ctx.fillText(`[ ${config.title} ]`, width / 2, 21);
@@ -80,57 +81,71 @@ export class PreGameCardRenderer {
 
         if (config.comingSoon) {
             ctx.font = 'bold 12px monospace';
-            ctx.fillText('*** COMING SOON ***', width / 2, 75);
+            ctx.fillText('*** COMING SOON ***', width / 2, 68);
             ctx.font = '8px monospace';
-            ctx.fillText('This game is currently', width / 2, 95);
-            ctx.fillText('under development.', width / 2, 107);
-            
+            ctx.fillText('This game is currently', width / 2, 86);
+            ctx.fillText('under development.', width / 2, 98);
+
             ctx.font = 'italic 7px monospace';
-            ctx.fillText(config.tip, width / 2, 130);
+            ctx.fillText(config.tip, width / 2, 118);
 
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('[B] BACK TO MENU', width / 2, height - 12);
+            ctx.fillText('[B] BACK TO MENU', width / 2, height - 13);
             return;
         }
 
-        let currentY = 43;
+        // Two-column widescreen body: GOAL (left) + CONTROLS (right)
+        const innerPad = 12;
+        const colGap = 8;
+        const colY = 35;
+        const colH = config.tip ? 80 : 94;
+        const availW = width - innerPad * 2 - colGap;
+        const leftW = Math.floor(availW * 0.46);
+        const rightW = availW - leftW;
+        const leftX = innerPad;
+        const rightX = leftX + leftW + colGap;
 
-        // Goal Section
+        // Left box: Goal
+        ctx.strokeRect(leftX, colY, leftW, colH);
+        const leftCx = leftX + leftW / 2;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 8px monospace';
+        ctx.fillText('GOAL', leftCx, colY + 14);
         ctx.font = '8px monospace';
-        config.goal.forEach(line => {
-            ctx.fillText(line, width / 2, currentY);
-            currentY += 10;
+        const goalStartY = colY + Math.floor(colH / 2) - ((config.goal.length - 1) * 6) + 6;
+        config.goal.forEach((line, i) => {
+            ctx.fillText(line, leftCx, goalStartY + i * 12);
         });
 
-        currentY += 3;
-
-        // Controls Header
+        // Right box: Controls
+        ctx.strokeRect(rightX, colY, rightW, colH);
+        const rightCx = rightX + rightW / 2;
+        ctx.textAlign = 'center';
         ctx.font = 'bold 8px monospace';
-        ctx.fillText('CONTROLS:', width / 2, currentY);
-        currentY += 10;
+        ctx.fillText('CONTROLS', rightCx, colY + 13);
 
-        // Controls List
         ctx.font = '7px monospace';
+        const rowStep = Math.min(10, Math.floor((colH - 22) / Math.max(1, config.controls.length)));
+        let ctrlY = colY + 25;
         config.controls.forEach(ctrl => {
             ctx.textAlign = 'left';
-            ctx.fillText(`* ${ctrl.key}`, 14, currentY);
+            ctx.fillText(`* ${ctrl.key}`, rightX + 8, ctrlY);
             ctx.textAlign = 'right';
-            ctx.fillText(ctrl.action, width - 14, currentY);
-            currentY += 9;
+            ctx.fillText(ctrl.action, rightX + rightW - 8, ctrlY);
+            ctrlY += rowStep;
         });
 
         if (config.tip) {
-            currentY += 2;
             ctx.textAlign = 'center';
             ctx.font = 'italic 7px monospace';
-            ctx.fillText(config.tip, width / 2, currentY);
+            ctx.fillText(config.tip, width / 2, colY + colH + 13);
         }
 
         const blink = Math.floor(Date.now() / 500) % 2 === 0;
         if (blink) {
             ctx.textAlign = 'center';
             ctx.font = 'bold 8px monospace';
-            ctx.fillText('[A] START GAME', width / 2, height - 12);
+            ctx.fillText('[A] START GAME', width / 2, height - 13);
         }
     }
 }

@@ -8,8 +8,8 @@ export class GridStack {
         this.rows = 16;
         this.blockSize = 8;
 
-        // Perfectly center board: 80px width on 160px canvas leaves 40px on left/right
-        this.boardX = 40; 
+        // Center board horizontally for any canvas width
+        this.boardX = Math.floor((this.width - this.cols * this.blockSize) / 2);
         this.boardY = 20;
 
         this.grid = Array.from({ length: this.rows }, () => Array(this.cols).fill(0));
@@ -30,6 +30,10 @@ export class GridStack {
 
         this.dropCounter = 0;
         this.dropInterval = 30;
+    }
+
+    getLevel() {
+        return Math.floor(this.lines / 5) + 1;
     }
 
     getRandomShape() {
@@ -101,6 +105,7 @@ export class GridStack {
         if (linesCleared > 0) {
             this.lines += linesCleared;
             this.score += linesCleared * 100;
+            this.dropInterval = Math.max(8, 30 - (this.getLevel() - 1) * 3);
             this.audio.playSFX('select');
         }
     }
@@ -178,23 +183,50 @@ export class GridStack {
         ctx.fillRect(px + 2, py + 2, this.blockSize - 3, this.blockSize - 3);
     }
 
+    drawPanelBox(ctx, x, y, w, h, title, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, w, 12);
+        ctx.fillStyle = '#8b9d2e';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(title, x + w / 2, y + 3);
+    }
+
     render(ctx) {
         const DARK = '#1a2405';
+        const wide = this.boardX >= 100;
 
-        // 1. Header Score Indicator
+        // 1. Header bar
         ctx.fillStyle = DARK;
         ctx.font = 'bold 8px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.fillText(`SCORE: ${this.score}`, this.width / 2, 5);
+        if (wide) {
+            ctx.fillText(`GRIDSTACK  //  LV ${this.getLevel()}`, this.width / 2, 5);
+            ctx.fillRect(14, 15, this.width - 28, 1);
+        } else {
+            ctx.fillText(`SCORE: ${this.score}`, this.width / 2, 5);
+        }
 
-        // 2. Playfield Main Frame
+        // 2. Playfield Main Frame (double hairline on widescreen)
         ctx.strokeStyle = DARK;
         ctx.lineWidth = 1;
+        if (wide) {
+            ctx.strokeRect(
+                this.boardX - 3.5,
+                this.boardY - 1.5,
+                (this.cols * this.blockSize) + 7,
+                (this.rows * this.blockSize) + 3
+            );
+        }
         ctx.strokeRect(
-            this.boardX - 1, 
-            this.boardY - 1, 
-            (this.cols * this.blockSize) + 2, 
+            this.boardX - 1,
+            this.boardY - 1,
+            (this.cols * this.blockSize) + 2,
             (this.rows * this.blockSize) + 2
         );
 
@@ -269,22 +301,85 @@ export class GridStack {
             }
         }
 
-        // 7. Clean Left HUD: Lines Count
+        // 7 & 8. Side HUD panels (framed widescreen layout when board margins are wide)
+        if (wide) {
+            const pW = Math.min(116, this.boardX - 30);
+            const leftX = Math.floor((this.boardX - pW) / 2);
+            const boardRight = this.boardX + this.cols * this.blockSize;
+            const rightX = boardRight + Math.floor((this.width - boardRight - pW) / 2);
+
+            // Left panel: SCORE / LINES / LEVEL
+            this.drawPanelBox(ctx, leftX, 20, pW, 38, 'SCORE', DARK);
+            ctx.fillStyle = DARK;
+            ctx.font = 'bold 12px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(this.score).padStart(5, '0'), leftX + pW / 2, 39);
+
+            this.drawPanelBox(ctx, leftX, 65, pW, 38, 'LINES', DARK);
+            ctx.fillStyle = DARK;
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(`${this.lines}`, leftX + pW / 2, 84);
+
+            this.drawPanelBox(ctx, leftX, 110, pW, 38, 'LEVEL', DARK);
+            ctx.fillStyle = DARK;
+            ctx.font = 'bold 12px monospace';
+            ctx.fillText(`${this.getLevel()}`, leftX + pW / 2, 129);
+
+            // Right panel: NEXT piece + quick KEYS reference
+            this.drawPanelBox(ctx, rightX, 20, pW, 56, 'NEXT', DARK);
+            if (this.nextShape) {
+                const mini = 8;
+                const nRows = this.nextShape.length;
+                const nCols = this.nextShape[0].length;
+                const startX = rightX + Math.floor((pW - nCols * mini) / 2);
+                const startY = 32 + Math.floor((44 - nRows * mini) / 2);
+                for (let r = 0; r < nRows; r++) {
+                    for (let c = 0; c < nCols; c++) {
+                        if (this.nextShape[r][c]) {
+                            this.drawRetroBlock(ctx, startX + c * mini, startY + r * mini);
+                        }
+                    }
+                }
+            }
+
+            this.drawPanelBox(ctx, rightX, 83, pW, 65, 'CONTROLS', DARK);
+            ctx.fillStyle = DARK;
+            ctx.font = '7px monospace';
+            ctx.textAlign = 'left';
+            const hints = [
+                ['[L/R]', 'MOVE'],
+                ['[UP]', 'ROTATE'],
+                ['[DN]', 'DROP'],
+                ['[A]', 'SLAM']
+            ];
+            hints.forEach((row, i) => {
+                const hy = 100 + i * 11;
+                ctx.textAlign = 'left';
+                ctx.fillText(row[0], rightX + 8, hy);
+                ctx.textAlign = 'right';
+                ctx.fillText(row[1], rightX + pW - 8, hy);
+            });
+            return;
+        }
+
+        // Compact HUD fallback for narrow canvas widths (e.g., 160x170 tests)
+        const leftHudX = Math.floor(this.boardX / 2);
         ctx.fillStyle = DARK;
         ctx.font = '7px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('LINES', 20, 30);
+        ctx.fillText('LINES', leftHudX, 30);
         ctx.font = 'bold 9px monospace';
-        ctx.fillText(`${this.lines}`, 20, 42);
+        ctx.fillText(`${this.lines}`, leftHudX, 42);
 
-        // 8. Clean Right HUD: Next Piece
+        const boardRight = this.boardX + this.cols * this.blockSize;
+        const rightHudX = boardRight + Math.floor((this.width - boardRight) / 2);
         ctx.font = '7px monospace';
-        ctx.fillText('NEXT', 140, 30);
+        ctx.fillText('NEXT', rightHudX, 30);
 
         if (this.nextShape) {
             const nRows = this.nextShape.length;
             const nCols = this.nextShape[0].length;
-            const startX = 140 - Math.floor((nCols * 4) / 2);
+            const startX = rightHudX - Math.floor((nCols * 4) / 2);
             const startY = 42;
 
             for (let r = 0; r < nRows; r++) {

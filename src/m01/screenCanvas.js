@@ -1,5 +1,8 @@
 import * as THREE from '../../vendor/three.module.min.js';
 
+const GAME_W = 400;
+const GAME_H = 160;
+
 export const OLED_THEMES = {
     mono: {
         name: 'Mono OLED',
@@ -63,10 +66,10 @@ export class OledScreenRenderer {
         this.canvas.height = this.height;
         this.ctx = this.canvas.getContext('2d');
 
-        // Offscreen buffer for clean theme recoloring of the 160x170 olive game canvas
+        // Offscreen buffer for clean theme recoloring of the widescreen game canvas
         this.tintBuffer = document.createElement('canvas');
-        this.tintBuffer.width = 160;
-        this.tintBuffer.height = 170;
+        this.tintBuffer.width = GAME_W;
+        this.tintBuffer.height = GAME_H;
         this.tintCtx = this.tintBuffer.getContext('2d', { willReadFrequently: true });
 
         this.texture = new THREE.CanvasTexture(this.canvas);
@@ -131,19 +134,23 @@ export class OledScreenRenderer {
         this.drawRule(ctx, isPlaying ? 58 : 88, t.rule);
 
         if (isPlaying && snapshot.gameCanvas) {
+            const vpX = 46;
+            const vpW = w - 92;
             const vpY = 66;
             const vpH = h - vpY - 48;
-            const targetH = vpH;
-            const targetW = Math.round((160 / 170) * targetH);
-            const targetX = Math.round((w - targetW) / 2);
+            const scale = Math.min(vpW / GAME_W, vpH / GAME_H);
+            const targetW = Math.round(GAME_W * scale);
+            const targetH = Math.round(GAME_H * scale);
+            const targetX = vpX + Math.round((vpW - targetW) / 2);
+            const targetY = vpY + Math.round((vpH - targetH) / 2);
 
             ctx.imageSmoothingEnabled = false;
             if (!t.gameInvert) {
-                ctx.drawImage(snapshot.gameCanvas, targetX, vpY, targetW, targetH);
+                ctx.drawImage(snapshot.gameCanvas, targetX, targetY, targetW, targetH);
             } else {
                 // Convert olive #8b9d2e / #1a2405 pixel buffer crisply to pure OLED theme tones
-                this.tintCtx.drawImage(snapshot.gameCanvas, 0, 0, 160, 170);
-                const img = this.tintCtx.getImageData(0, 0, 160, 170);
+                this.tintCtx.drawImage(snapshot.gameCanvas, 0, 0, GAME_W, GAME_H);
+                const img = this.tintCtx.getImageData(0, 0, GAME_W, GAME_H);
                 const d = img.data;
                 const [fr, fg, fb] = t.tintRGB;
                 const bgRgb = hexToRgb(t.bg);
@@ -157,14 +164,14 @@ export class OledScreenRenderer {
                     d[i + 3] = 255;
                 }
                 this.tintCtx.putImageData(img, 0, 0);
-                ctx.drawImage(this.tintBuffer, targetX, vpY, targetW, targetH);
+                ctx.drawImage(this.tintBuffer, targetX, targetY, targetW, targetH);
             }
             ctx.imageSmoothingEnabled = true;
 
-            // Thin subtle side frame around portrait game field
+            // Thin subtle frame around the widescreen game viewport
             ctx.strokeStyle = t.rule;
             ctx.lineWidth = 1.5;
-            ctx.strokeRect(targetX - 1, vpY, targetW + 2, targetH);
+            ctx.strokeRect(targetX - 1, targetY - 1, targetW + 2, targetH + 2);
         } else if (snapshot.listItems && snapshot.listItems.length > 0) {
             const isHome = snapshot.view === 'main-menu';
             const startY = isHome ? 150 : 140;
