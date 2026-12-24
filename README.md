@@ -6,13 +6,11 @@ PIXELDECK M-01 is a browser-based retro handheld console built as an interactive
 
 ![PIXELDECK M-01 front-left hero render showing the OLED menu, dot-matrix mascot, red lever, thumb disc, speaker grille, and XYAB buttons](assets/m01-hero-angle.png)
 
-## Demo video
+## Demo
 
-This 20-second clip at 1280x720 walks through the knurled scroll wheel, the rear magnetic ROM bay, the dot-matrix mascot, the XYAB buttons, the OS menu, and live gameplay on the monochrome OLED screen.
+![Animated preview of PIXELDECK M-01 rotating from the front OS menu to the rear magnetic ROM cartridge](assets/m01-preview.gif)
 
-<video src="assets/m01-demo.mp4" controls width="100%" poster="assets/m01-hero-angle.png"></video>
-
-If your markdown viewer does not play embedded video, [open m01-demo.mp4](assets/m01-demo.mp4) directly.
+Watch the full [20-second demo video (MP4, 1280x720)](assets/m01-demo.mp4) for close-ups of the knurled scroll wheel, the rear magnetic ROM bay, the dot-matrix mascot, the XYAB buttons, the OS menu, and live gameplay on the monochrome OLED screen.
 
 ## Hardware views
 
@@ -79,7 +77,7 @@ node test.mjs
 
 ```text
 /
-├── assets/             # Product renders and demo video
+├── assets/             # Product renders, preview GIF, and demo video
 ├── blog/               # Dev blog page
 ├── legal/              # Privacy, terms, and MIT license pages
 ├── src/
