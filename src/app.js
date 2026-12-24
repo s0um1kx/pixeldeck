@@ -11,6 +11,7 @@ import { MicroQuest } from './games/MicroQuest/MicroQuest.js';
 
 import { M01Scene } from './m01/scene.js';
 import { OLED_THEMES } from './m01/screenCanvas.js';
+import { PRE_GAME_CARDS } from './PreGameCard.js';
 
 const audio = new AudioManager();
 const pet = new PetController();
@@ -24,7 +25,7 @@ const dockThemeBtn = document.getElementById('dock-theme');
 const dockSfxBtn = document.getElementById('dock-sfx');
 const dockAngleBtns = Array.from(document.querySelectorAll('.dock-btn[data-angle]'));
 
-// Offscreen 160x170 canvas rendered by existing GameEngine (zero edits to games or engine!)
+// Offscreen 400x160 canvas rendered by existing GameEngine
 const gameCanvas = document.createElement('canvas');
 const gameEngine = new GameEngine(gameCanvas, audio);
 
@@ -111,6 +112,18 @@ function getScreenSnapshot() {
     const battery = batteryMirror ? batteryMirror.textContent : '';
 
     if (state.view === 'game-active') {
+        const card = PRE_GAME_CARDS[state.activeGameName];
+        let footerLeft = 'X: PAUSE';
+        let footerRight = 'B: EXIT';
+        if (gameEngine.state === 'CARD') {
+            footerLeft = card && card.comingSoon ? 'COMING SOON' : 'A: START';
+            footerRight = 'B: BACK';
+        } else if (gameEngine.paused) {
+            footerLeft = 'X: RESUME';
+        } else if (gameEngine.state === 'GAME_OVER') {
+            footerLeft = 'B: EXIT';
+            footerRight = 'M-01';
+        }
         return {
             theme,
             sleeping,
@@ -119,8 +132,8 @@ function getScreenSnapshot() {
             battery,
             view: state.view,
             headerTitle: state.activeGameName.toUpperCase(),
-            footerLeft: 'X: PAUSE',
-            footerRight: 'B: EXIT',
+            footerLeft,
+            footerRight,
             gameCanvas
         };
     }

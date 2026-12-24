@@ -5,14 +5,24 @@ export class PocketJumper {
         this.audio = audio;
 
         this.player = { x: 20, y: 120, vx: 0, vy: 0, w: 8, h: 10, grounded: false };
-        this.platforms = [
-            { x: 0, y: 150, w: 160, h: 20 },
-            { x: 30, y: 120, w: 40, h: 6 },
-            { x: 80, y: 90, w: 40, h: 6 },
-            { x: 120, y: 60, w: 30, h: 6 }
-        ];
+        this.platforms = width >= 300
+            ? [
+                { x: 0, y: height - 10, w: width, h: 10 },
+                { x: 60, y: 120, w: 48, h: 6 },
+                { x: 145, y: 98, w: 48, h: 6 },
+                { x: 230, y: 78, w: 48, h: 6 },
+                { x: 312, y: 58, w: 56, h: 6 }
+            ]
+            : [
+                { x: 0, y: 150, w: width, h: 20 },
+                { x: 30, y: 120, w: 40, h: 6 },
+                { x: 80, y: 90, w: 40, h: 6 },
+                { x: 120, y: 60, w: 30, h: 6 }
+            ];
 
-        this.flag = { x: 135, y: 42, w: 8, h: 18 };
+        this.flag = width >= 300
+            ? { x: 342, y: 40, w: 8, h: 18 }
+            : { x: 135, y: 42, w: 8, h: 18 };
         this.score = 0;
         this.isGameOver = false;
     }

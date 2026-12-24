@@ -8,18 +8,20 @@ export class ByteEater {
         this.playArea = {
             x: 8,
             y: 20,
-            cols: Math.floor((width - 16) / this.gridSize), // 18 cols
-            rows: Math.floor((height - 28) / this.gridSize)  // 17 rows
+            cols: Math.floor((width - 16) / this.gridSize), // 48 cols at 400w
+            rows: Math.floor((height - 28) / this.gridSize)  // 16 rows at 160h
         };
 
         this.score = 0;
         this.isGameOver = false;
 
-        // Snake state
+        // Snake starts centered in the arena
+        const startX = Math.max(3, Math.floor(this.playArea.cols / 2));
+        const startY = Math.floor(this.playArea.rows / 2);
         this.snake = [
-            { x: 5, y: 8 },
-            { x: 4, y: 8 },
-            { x: 3, y: 8 }
+            { x: startX, y: startY },
+            { x: startX - 1, y: startY },
+            { x: startX - 2, y: startY }
         ];
         this.dir = { x: 1, y: 0 };
         this.nextDir = { x: 1, y: 0 };
@@ -196,6 +198,11 @@ export class ByteEater {
         ctx.textBaseline = 'top';
         ctx.fillText(`SCORE:${this.score}`, 8, 5);
 
+        if (this.width >= 300) {
+            ctx.textAlign = 'center';
+            ctx.fillText(`LEN:${this.snake.length}`, this.width / 2, 5);
+        }
+
         // Speed level indicator in header
         const speedLvl = Math.floor(this.score / 30) + 1;
         ctx.textAlign = 'right';
@@ -213,6 +220,17 @@ export class ByteEater {
         ctx.strokeStyle = DARK;
         ctx.lineWidth = 1;
         ctx.strokeRect(bx, by, bw, bh);
+
+        // Subtle navigation dots across wide arena (matching GridStack style)
+        if (this.width >= 300) {
+            for (let gy = 0; gy < this.playArea.rows; gy++) {
+                for (let gx = 0; gx < this.playArea.cols; gx++) {
+                    if ((gx + gy) % 2 === 0) {
+                        ctx.fillRect(this.playArea.x + gx * this.gridSize + 3, this.playArea.y + gy * this.gridSize + 3, 1, 1);
+                    }
+                }
+            }
+        }
 
         // 3. Render Food ("Byte" Sprite with pulse)
         if (this.food) {

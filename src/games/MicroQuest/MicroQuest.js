@@ -71,9 +71,10 @@ export class MicroQuest {
         // Exit Stairs
         ctx.strokeRect(this.exit.x * this.tileSize, this.exit.y * this.tileSize, this.tileSize - 2, this.tileSize - 2);
 
-        // UI
+        // UI positioned relative to canvas height so it never clips at 160px tall
+        const hudY = this.height - 6;
         ctx.font = '8px "Courier New", monospace';
-        ctx.fillText(`HP:${this.player.hp}`, 5, 160);
-        ctx.fillText(this.message, 50, 160);
+        ctx.fillText(`HP:${this.player.hp}`, 5, hudY);
+        ctx.fillText(this.message, 50, hudY);
     }
 }
