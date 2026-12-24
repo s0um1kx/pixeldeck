@@ -85,75 +85,7 @@ body {
     background: #30323a;
 }
 
-.studio-dock {
-    position: fixed;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 5px 8px;
-    border-radius: 999px;
-    background: rgba(28, 29, 33, 0.075);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(28, 29, 33, 0.10);
-    z-index: 50;
-}
-
-.dock-btn {
-    border: none;
-    background: transparent;
-    color: #36383f;
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    padding: 6px 11px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-    white-space: nowrap;
-}
-
-.dock-btn:hover {
-    background: rgba(28, 29, 33, 0.09);
-    color: #141518;
-}
-
-.dock-btn.is-active {
-    background: #1c1d21;
-    color: #f4f3ef;
-}
-
-.dock-btn.is-muted {
-    opacity: 0.48;
-}
-
-.dock-btn:focus-visible,
 .context-link:focus-visible {
     outline: 2px solid #1c1d21;
     outline-offset: 2px;
-}
-
-.dock-divider {
-    width: 1px;
-    height: 14px;
-    background: rgba(28, 29, 33, 0.18);
-    margin: 0 2px;
-}
-
-@media (max-width: 560px) {
-    .studio-dock {
-        bottom: 12px;
-        padding: 4px 6px;
-        max-width: calc(100vw - 20px);
-        overflow-x: auto;
-    }
-
-    .dock-btn {
-        font-size: 9.5px;
-        padding: 5px 8px;
-    }
 }

@@ -92,13 +92,15 @@ export class OledScreenRenderer {
         const h = this.height;
         const t = OLED_THEMES[snapshot.theme] || OLED_THEMES.mono;
 
-        ctx.fillStyle = t.bg;
-        ctx.fillRect(0, 0, w, h);
-
         if (snapshot.sleeping) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, w, h);
             this.texture.needsUpdate = true;
             return;
         }
+
+        ctx.fillStyle = t.bg;
+        ctx.fillRect(0, 0, w, h);
 
         const isPlaying = snapshot.view === 'game-active';
 
@@ -275,10 +277,17 @@ export class MascotPillRenderer {
         const ctx = this.ctx;
         const w = this.width;
         const h = this.height;
+        if (mood.sleeping) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, w, h);
+            this.texture.needsUpdate = true;
+            return;
+        }
+
         ctx.fillStyle = '#040507';
         ctx.fillRect(0, 0, w, h);
 
-        const isSleeping = mood.sleeping;
+        const isSleeping = false;
         const isHappy = !isSleeping && mood.happy;
         const isBlink = !isSleeping && (mood.blink || (now % 4200) > 4060);
         const isGame = !isSleeping && mood.game;

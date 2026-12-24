@@ -21,9 +21,6 @@ const clockMirror = document.getElementById('live-clock');
 const batteryMirror = document.getElementById('live-battery');
 const petAvatarMirror = document.getElementById('pet-avatar');
 const contextLinkEl = document.getElementById('context-link');
-const dockThemeBtn = document.getElementById('dock-theme');
-const dockSfxBtn = document.getElementById('dock-sfx');
-const dockAngleBtns = Array.from(document.querySelectorAll('.dock-btn[data-angle]'));
 
 // Offscreen 400x160 canvas rendered by existing GameEngine
 const gameCanvas = document.createElement('canvas');
@@ -264,21 +261,11 @@ function updateContextLink() {
 }
 
 function syncUI() {
-    const theme = OLED_THEMES[getThemeId()];
     document.body.dataset.theme = getThemeId();
-    if (dockThemeBtn) dockThemeBtn.textContent = theme.short;
-    if (dockSfxBtn) {
-        dockSfxBtn.textContent = audio.isSFXOn ? 'SFX' : 'MUTE';
-        dockSfxBtn.classList.toggle('is-muted', !audio.isSFXOn);
-    }
     gameEngine.fixedStepMs = state.leverPos === 2 ? 1000 / 90 : 1000 / 60;
     m01.setLeverPosition(state.leverPos);
     m01.setMagRomLabel(ROM_CARTS[state.romIdx].label);
     updateContextLink();
-}
-
-function setActiveDockAngle(name) {
-    dockAngleBtns.forEach(b => b.classList.toggle('is-active', b.dataset.angle === name));
 }
 
 function wakeIfSleeping() {
@@ -515,36 +502,7 @@ const m01 = new M01Scene(document.getElementById('m01-canvas'), {
             return;
         } else state.subIdx = idx;
         confirmSelection();
-    },
-    onOrbitDrag() {
-        dockAngleBtns.forEach(b => b.classList.remove('is-active'));
     }
-});
-
-// Dock buttons
-dockAngleBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        audio.playSFX('nav');
-        m01.setPreset(btn.dataset.angle);
-        setActiveDockAngle(btn.dataset.angle);
-    });
-});
-
-dockThemeBtn?.addEventListener('click', () => {
-    audio.playSFX('nav');
-    state.themeIdx = (state.themeIdx + 1) % THEME_IDS.length;
-    syncUI();
-});
-
-dockSfxBtn?.addEventListener('click', () => {
-    audio.isSFXOn = !audio.isSFXOn;
-    if (!audio.isSFXOn) {
-        audio.isMusicOn = false;
-        audio.stopBGM();
-    } else {
-        audio.playSFX('select');
-    }
-    syncUI();
 });
 
 // Keyboard mapping (matches README + M-01 shortcuts)
@@ -579,7 +537,6 @@ window.addEventListener('keydown', (e) => {
         audio.playSFX('nav');
         const next = m01.activePreset === 'rear' ? 'hero-left' : 'rear';
         m01.setPreset(next);
-        setActiveDockAngle(next);
         return;
     }
     if (e.key === '[') {
