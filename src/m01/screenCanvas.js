@@ -13,20 +13,7 @@ export const OLED_THEMES = {
         accent: '#ff453a',
         rule: 'rgba(246, 247, 249, 0.34)',
         pixelGrid: 'rgba(0, 0, 0, 0.24)',
-        gameInvert: true,
         tintRGB: [246, 247, 249]
-    },
-    olive: {
-        name: 'Classic Olive',
-        short: 'DMG',
-        bg: '#8b9d2e',
-        fg: '#152004',
-        dim: '#33460e',
-        accent: '#152004',
-        rule: 'rgba(21, 32, 4, 0.42)',
-        pixelGrid: 'rgba(21, 32, 4, 0.08)',
-        gameInvert: false,
-        tintRGB: [21, 32, 4]
     },
     amber: {
         name: 'Amber CRT',
@@ -37,7 +24,6 @@ export const OLED_THEMES = {
         accent: '#ffe8b5',
         rule: 'rgba(255, 187, 71, 0.38)',
         pixelGrid: 'rgba(0, 0, 0, 0.28)',
-        gameInvert: true,
         tintRGB: [255, 187, 71]
     },
     cyan: {
@@ -49,7 +35,6 @@ export const OLED_THEMES = {
         accent: '#ffffff',
         rule: 'rgba(90, 246, 255, 0.36)',
         pixelGrid: 'rgba(0, 0, 0, 0.28)',
-        gameInvert: true,
         tintRGB: [90, 246, 255]
     }
 };
@@ -147,27 +132,23 @@ export class OledScreenRenderer {
             const targetY = vpY + Math.round((vpH - targetH) / 2);
 
             ctx.imageSmoothingEnabled = false;
-            if (!t.gameInvert) {
-                ctx.drawImage(snapshot.gameCanvas, targetX, targetY, targetW, targetH);
-            } else {
-                // Convert olive #8b9d2e / #1a2405 pixel buffer crisply to pure OLED theme tones
-                this.tintCtx.drawImage(snapshot.gameCanvas, 0, 0, GAME_W, GAME_H);
-                const img = this.tintCtx.getImageData(0, 0, GAME_W, GAME_H);
-                const d = img.data;
-                const [fr, fg, fb] = t.tintRGB;
-                const bgRgb = hexToRgb(t.bg);
-                for (let i = 0; i < d.length; i += 4) {
-                    const lum = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
-                    // Invert olive light->black, olive dark->theme fg with smooth crispness
-                    const ink = Math.max(0, Math.min(1, (0.52 - lum) / 0.34));
-                    d[i] = Math.round(bgRgb[0] + (fr - bgRgb[0]) * ink);
-                    d[i + 1] = Math.round(bgRgb[1] + (fg - bgRgb[1]) * ink);
-                    d[i + 2] = Math.round(bgRgb[2] + (fb - bgRgb[2]) * ink);
-                    d[i + 3] = 255;
-                }
-                this.tintCtx.putImageData(img, 0, 0);
-                ctx.drawImage(this.tintBuffer, targetX, targetY, targetW, targetH);
+            // Convert the internal two-tone olive game buffer crisply to the active OLED theme
+            this.tintCtx.drawImage(snapshot.gameCanvas, 0, 0, GAME_W, GAME_H);
+            const img = this.tintCtx.getImageData(0, 0, GAME_W, GAME_H);
+            const d = img.data;
+            const [fr, fg, fb] = t.tintRGB;
+            const bgRgb = hexToRgb(t.bg);
+            for (let i = 0; i < d.length; i += 4) {
+                const lum = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
+                // Invert olive light->black, olive dark->theme fg with smooth crispness
+                const ink = Math.max(0, Math.min(1, (0.52 - lum) / 0.34));
+                d[i] = Math.round(bgRgb[0] + (fr - bgRgb[0]) * ink);
+                d[i + 1] = Math.round(bgRgb[1] + (fg - bgRgb[1]) * ink);
+                d[i + 2] = Math.round(bgRgb[2] + (fb - bgRgb[2]) * ink);
+                d[i + 3] = 255;
             }
+            this.tintCtx.putImageData(img, 0, 0);
+            ctx.drawImage(this.tintBuffer, targetX, targetY, targetW, targetH);
             ctx.imageSmoothingEnabled = true;
 
             // Thin subtle frame around the widescreen game viewport
@@ -184,14 +165,14 @@ export class OledScreenRenderer {
                 const y = startY + i * rowH;
                 const active = i === snapshot.activeIndex;
                 if (active && !isHome) {
-                    ctx.fillStyle = t.themeActiveBg || (snapshot.theme === 'olive' ? 'rgba(21,32,4,0.14)' : 'rgba(255,255,255,0.10)');
+                    ctx.fillStyle = t.themeActiveBg || 'rgba(255,255,255,0.10)';
                     ctx.fillRect(42, y - rowH * 0.42, w - 84, rowH * 0.84);
                 }
                 ctx.fillStyle = active ? t.fg : t.dim;
                 ctx.font = isHome
                     ? '400 44px "DotGothic16", "JetBrains Mono", monospace'
                     : '400 34px "DotGothic16", "JetBrains Mono", monospace';
-                if (active && snapshot.theme !== 'olive') {
+                if (active) {
                     ctx.shadowColor = t.fg;
                     ctx.shadowBlur = 10;
                 }

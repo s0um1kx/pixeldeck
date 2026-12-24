@@ -66,7 +66,7 @@ window.addEventListener('keydown', unlockAudio);
 // ==========================================================================
 // State & Menus (Preserves All Existing Games, Audio, Legal, and Blog Views)
 // ==========================================================================
-const THEME_IDS = ['mono', 'olive', 'amber', 'cyan'];
+const THEME_IDS = ['mono', 'amber', 'cyan'];
 const ROM_CARTS = [
     { label: 'M-01 OS', gameIdx: -1 },
     { label: 'GRIDSTACK', gameIdx: 0 },
