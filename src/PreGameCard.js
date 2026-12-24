@@ -36,19 +36,30 @@ export const PRE_GAME_CARDS = {
         tip: 'TIP: Avoid biting your own tail!',
         comingSoon: false
     },
-    'Pocket Jumper': {
-        title: 'POCKET JUMPER',
-        goal: ['Under Construction!'],
-        controls: [],
-        tip: 'Check back in a future update!',
-        comingSoon: true
+    'BlockBouncer': {
+        title: 'BLOCKBOUNCER',
+        goal: ['Break all bricks with the ball', 'and survive each faster level.'],
+        controls: [
+            { key: '[D-Pad L/R]', action: 'Move Paddle' },
+            { key: '[A Button]', action: 'Launch Ball' },
+            { key: '[START]', action: 'Pause' },
+            { key: '[B Button]', action: 'Exit' }
+        ],
+        tip: 'TIP: Hit ball off paddle edges to aim!',
+        comingSoon: false
     },
-    'Micro Quest': {
-        title: 'MICRO QUEST',
-        goal: ['Under Construction!'],
-        controls: [],
-        tip: 'Check back in a future update!',
-        comingSoon: true
+    'StarShield': {
+        title: 'STARSHIELD',
+        goal: ['Intercept falling missiles', 'before your 6 cities fall.'],
+        controls: [
+            { key: '[D-Pad L/R]', action: 'Aim Horiz.' },
+            { key: '[D-Pad U/D]', action: 'Aim Vert.' },
+            { key: '[A Button]', action: 'Fire (max 3)' },
+            { key: '[START]', action: 'Pause' },
+            { key: '[B Button]', action: 'Exit' }
+        ],
+        tip: 'TIP: Chain blasts clear tight clusters!',
+        comingSoon: false
     }
 };
 

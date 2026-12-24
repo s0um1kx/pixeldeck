@@ -7,7 +7,7 @@ export const OLED_THEMES = {
     mono: {
         name: 'Mono OLED',
         short: 'OLED',
-        bg: '#050608',
+        bg: '#000000',
         fg: '#f6f7f9',
         dim: '#9297a5',
         accent: '#ff453a',
@@ -92,13 +92,15 @@ export class OledScreenRenderer {
         const h = this.height;
         const t = OLED_THEMES[snapshot.theme] || OLED_THEMES.mono;
 
-        ctx.fillStyle = t.bg;
-        ctx.fillRect(0, 0, w, h);
-
         if (snapshot.sleeping) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, w, h);
             this.texture.needsUpdate = true;
             return;
         }
+
+        ctx.fillStyle = t.bg;
+        ctx.fillRect(0, 0, w, h);
 
         const isPlaying = snapshot.view === 'game-active';
 
@@ -275,24 +277,29 @@ export class MascotPillRenderer {
         const ctx = this.ctx;
         const w = this.width;
         const h = this.height;
-        ctx.fillStyle = '#040507';
+        const isSleeping = mood.sleeping;
+        if (isSleeping) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, w, h);
+            this.texture.needsUpdate = true;
+            return;
+        }
+
+        ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, w, h);
 
-        const isSleeping = mood.sleeping;
-        const isHappy = !isSleeping && mood.happy;
-        const isBlink = !isSleeping && (mood.blink || (now % 4200) > 4060);
-        const isGame = !isSleeping && mood.game;
-        const isTurbo = !isSleeping && mood.turbo;
+        const isHappy = mood.happy;
+        const isBlink = mood.blink || (now % 4200) > 4060;
+        const isGame = mood.game;
+        const isTurbo = mood.turbo;
 
-        const lit = isSleeping ? 'rgba(235, 238, 244, 0.20)' : '#f8f9fb';
-        const glowColor = isSleeping
-            ? 'transparent'
-            : isTurbo
-              ? 'rgba(255, 130, 118, 0.72)'
-              : 'rgba(255, 255, 255, 0.6)';
+        const lit = '#f8f9fb';
+        const glowColor = isTurbo
+            ? 'rgba(255, 130, 118, 0.72)'
+            : 'rgba(255, 255, 255, 0.6)';
 
         ctx.shadowColor = glowColor;
-        ctx.shadowBlur = isSleeping ? 0 : isTurbo ? 18 : 12;
+        ctx.shadowBlur = isTurbo ? 18 : 12;
 
         const cx = w / 2;
         const cy = h / 2 + (isGame ? Math.sin(now / 190) * 3 : 0);
@@ -310,7 +317,7 @@ export class MascotPillRenderer {
         // Signature 3x2 / 3x3 pixel-grid square eyes
         for (const ox of [-62, 62]) {
             const ex = cx + ox;
-            if (isSleeping || isBlink) {
+            if (isBlink) {
                 for (let c = -1; c <= 1; c++) {
                     this.dot(ex + c * 17, cy - 8, r, lit);
                 }

@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=5.3">
+    <link rel="stylesheet" href="style.css?v=5.9">
 </head>
 <body data-theme="mono">
 
@@ -24,6 +24,47 @@
 
         <!-- Contextual local page link shown only when Blog / Legal views are open -->
         <a id="context-link" class="context-link" href="./blog/index.html" hidden>Open page</a>
+
+        <!-- First-visit hardware quick-start panel -->
+        <aside id="guide-card" class="guide-card" aria-labelledby="guide-title" hidden>
+            <div class="guide-header">
+                <h1 id="guide-title" class="guide-title">PIXELDECK M-01</h1>
+                <button type="button" id="guide-close" class="guide-close" aria-label="Close guide">&times;</button>
+            </div>
+            <p class="guide-lead">Click the red lever at the top-left corner (or press any button) to power it on.</p>
+
+            <dl class="guide-list">
+                <div class="guide-row">
+                    <dt>Red lever</dt>
+                    <dd>Off / Normal / Turbo 2X</dd>
+                </div>
+                <div class="guide-row">
+                    <dt>Thumb disc</dt>
+                    <dd>Arrows or WASD</dd>
+                </div>
+                <div class="guide-row">
+                    <dt>A / B</dt>
+                    <dd>Z (Select) / X or Esc (Back)</dd>
+                </div>
+                <div class="guide-row">
+                    <dt>X / Y</dt>
+                    <dd>Enter (Pause) / C (Theme)</dd>
+                </div>
+                <div class="guide-row">
+                    <dt>Side wheel</dt>
+                    <dd>Drag, scroll, or [ ]</dd>
+                </div>
+                <div class="guide-row">
+                    <dt>3D &amp; Rear</dt>
+                    <dd>Drag to orbit, Tab to flip</dd>
+                </div>
+            </dl>
+
+            <div class="guide-actions">
+                <button type="button" id="guide-power" class="guide-btn-primary">Power on</button>
+                <button type="button" id="guide-dismiss" class="guide-btn-secondary">Dismiss</button>
+            </div>
+        </aside>
     </main>
 
     <!-- Minimal floating studio camera & hardware bar -->
@@ -36,8 +77,9 @@
         <span class="dock-divider" aria-hidden="true"></span>
         <button type="button" class="dock-btn" id="dock-theme" title="Cycle Display Theme (C)">OLED</button>
         <button type="button" class="dock-btn" id="dock-sfx" title="Toggle Audio">SFX</button>
+        <button type="button" class="dock-btn" id="dock-help" aria-label="Controls guide" title="Controls guide">?</button>
     </nav>
 
-    <script type="module" src="src/app.js?v=5.3"></script>
+    <script type="module" src="src/app.js?v=5.9"></script>
 </body>
 </html>

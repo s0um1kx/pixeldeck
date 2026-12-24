@@ -6,8 +6,8 @@ import { GameEngine } from './GameEngine.js';
 import { GridStack } from './games/GridStack/GridStack.js';
 import { CosmicGrid } from './games/CosmicGrid/CosmicGrid.js';
 import { ByteEater } from './games/ByteEater/ByteEater.js';
-import { PocketJumper } from './games/PocketJumper/PocketJumper.js';
-import { MicroQuest } from './games/MicroQuest/MicroQuest.js';
+import { BlockBouncer } from './games/BlockBouncer/BlockBouncer.js';
+import { StarShield } from './games/StarShield/StarShield.js';
 
 import { M01Scene } from './m01/scene.js';
 import { OLED_THEMES } from './m01/screenCanvas.js';
@@ -23,7 +23,20 @@ const petAvatarMirror = document.getElementById('pet-avatar');
 const contextLinkEl = document.getElementById('context-link');
 const dockThemeBtn = document.getElementById('dock-theme');
 const dockSfxBtn = document.getElementById('dock-sfx');
+const dockHelpBtn = document.getElementById('dock-help');
+const guideCardEl = document.getElementById('guide-card');
+const guidePowerBtn = document.getElementById('guide-power');
+const guideDismissBtn = document.getElementById('guide-dismiss');
+const guideCloseBtn = document.getElementById('guide-close');
 const dockAngleBtns = Array.from(document.querySelectorAll('.dock-btn[data-angle]'));
+
+const GUIDE_STORAGE_KEY = 'pixeldeck_m01_guide_seen';
+let isFirstVisit = true;
+try {
+    isFirstVisit = localStorage.getItem(GUIDE_STORAGE_KEY) !== '1';
+} catch (e) {
+    isFirstVisit = true;
+}
 
 // Offscreen 400x160 canvas rendered by existing GameEngine
 const gameCanvas = document.createElement('canvas');
@@ -65,8 +78,8 @@ const gamesRegistry = [
     { name: 'GridStack', cls: GridStack },
     { name: 'Cosmic Grid', cls: CosmicGrid },
     { name: 'Byte Eater', cls: ByteEater },
-    { name: 'Pocket Jumper', cls: PocketJumper },
-    { name: 'Micro Quest', cls: MicroQuest }
+    { name: 'BlockBouncer', cls: BlockBouncer },
+    { name: 'StarShield', cls: StarShield }
 ];
 
 const backNavigationMap = {
@@ -94,11 +107,34 @@ const state = {
     legalIdx: 0,
     audioIdx: 0,
     themeIdx: 0,
-    leverPos: 1, // 0 = sleep, 1 = normal, 2 = turbo 2x
+    // Start powered off on a visitor's first load so they discover the red power lever
+    leverPos: isFirstVisit ? 0 : 1, // 0 = off/sleep, 1 = normal, 2 = turbo 2x
     romIdx: 0,
     mascotBoostUntil: 0,
     activeGameName: ''
 };
+
+function setGuideVisible(visible, markSeen = false) {
+    if (!guideCardEl) return;
+    guideCardEl.hidden = !visible;
+    dockHelpBtn?.classList.toggle('is-active', visible);
+    if (markSeen) {
+        try {
+            localStorage.setItem(GUIDE_STORAGE_KEY, '1');
+        } catch (e) {}
+    }
+}
+
+function powerOnFromGuide() {
+    unlockAudio();
+    if (state.leverPos === 0) {
+        state.leverPos = 1;
+        audio.playSFX('select');
+        if (audio.isMusicOn && !audio.bgmInterval) audio.startBGM();
+    }
+    setGuideVisible(false, true);
+    syncUI();
+}
 
 function getThemeId() {
     return THEME_IDS[state.themeIdx];
@@ -286,6 +322,7 @@ function wakeIfSleeping() {
     state.leverPos = 1;
     audio.playSFX('select');
     if (audio.isMusicOn && !audio.bgmInterval) audio.startBGM();
+    setGuideVisible(false, true);
     syncUI();
     return true;
 }
@@ -471,6 +508,7 @@ const m01 = new M01Scene(document.getElementById('m01-canvas'), {
         else {
             audio.playSFX(state.leverPos === 2 ? 'select' : 'nav');
             if (audio.isMusicOn && !audio.bgmInterval) audio.startBGM();
+            setGuideVisible(false, true);
         }
         syncUI();
     },
@@ -547,6 +585,15 @@ dockSfxBtn?.addEventListener('click', () => {
     syncUI();
 });
 
+dockHelpBtn?.addEventListener('click', () => {
+    const opening = guideCardEl ? guideCardEl.hidden : false;
+    setGuideVisible(opening, false);
+});
+
+guidePowerBtn?.addEventListener('click', powerOnFromGuide);
+guideDismissBtn?.addEventListener('click', () => setGuideVisible(false, true));
+guideCloseBtn?.addEventListener('click', () => setGuideVisible(false, true));
+
 // Keyboard mapping (matches README + M-01 shortcuts)
 const KEY_MAP = {
     ArrowUp: { type: 'dir', val: 'UP' },
@@ -574,6 +621,11 @@ const KEY_MAP = {
 };
 
 window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && guideCardEl && !guideCardEl.hidden && state.leverPos === 0) {
+        e.preventDefault();
+        setGuideVisible(false, true);
+        return;
+    }
     if (e.key === 'Tab') {
         e.preventDefault();
         audio.playSFX('nav');
@@ -632,6 +684,7 @@ window.addEventListener('blur', () => {
 // ==========================================================================
 // Main Animation Loop (Syncs Live OLED Screen + Mascot + 3D Studio Render)
 // ==========================================================================
+setGuideVisible(isFirstVisit, false);
 syncUI();
 
 function frame(now) {

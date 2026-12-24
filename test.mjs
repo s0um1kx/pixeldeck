@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { ByteEater } from './src/games/ByteEater/ByteEater.js';
 import { CosmicGrid } from './src/games/CosmicGrid/CosmicGrid.js';
 import { GridStack } from './src/games/GridStack/GridStack.js';
-import { PocketJumper } from './src/games/PocketJumper/PocketJumper.js';
-import { MicroQuest } from './src/games/MicroQuest/MicroQuest.js';
 import { GameEngine } from './src/GameEngine.js';
 import { PRE_GAME_CARDS } from './src/PreGameCard.js';
 import { AudioManager } from './src/core/AudioManager.js';
 import { StatusHeader } from './src/core/StatusHeader.js';
+import { BlockBouncer } from './src/games/BlockBouncer/BlockBouncer.js';
+import { StarShield } from './src/games/StarShield/StarShield.js';
 
 const mockAudio = { playSFX() {} };
 
@@ -24,6 +24,12 @@ function makeMockCtx() {
         fillRect() {},
         strokeRect() {},
         clearRect() {},
+        beginPath() {},
+        moveTo() {},
+        lineTo() {},
+        arc() {},
+        stroke() {},
+        fill() {},
         fillText(text) {
             drawnText.push(text);
         }
@@ -190,36 +196,6 @@ function makeFullSnake(cols, rows) {
     assert.equal(game.player.x, clampedRight);
 }
 
-// PocketJumper tests
-{
-    const game = new PocketJumper(160, 170, mockAudio);
-    // Horizontal clamping at both edges
-    game.player = { x: 152, y: 10, vx: 5, vy: 0, w: 8, h: 10, grounded: false };
-    game.update();
-    assert.equal(game.player.x, 152);
-    assert.equal(game.isGameOver, false);
-
-    game.player = { x: 0, y: 10, vx: -5, vy: 0, w: 8, h: 10, grounded: false };
-    game.update();
-    assert.equal(game.player.x, 0);
-    assert.equal(game.isGameOver, false);
-
-    // Flag overlap wins with isVictory
-    game.player = { x: 136, y: 45, vx: 0, vy: 0, w: 8, h: 10, grounded: false };
-    game.update();
-    assert.equal(game.isVictory, true);
-    assert.equal(game.isGameOver, true);
-}
-
-// MicroQuest tests
-{
-    const game = new MicroQuest(160, 170, mockAudio);
-    game.player = { x: 9, y: 10, hp: 20 };
-    game.handleInput('RIGHT');
-    assert.equal(game.isVictory, true);
-    assert.equal(game.isGameOver, true);
-}
-
 // PreGameCard tests
 {
     assert.equal(PRE_GAME_CARDS['GridStack'].controls.some(c => c.action === 'Hold'), false);
@@ -311,6 +287,170 @@ function makeFullSnake(cols, rows) {
         configurable: true,
         value: originalNavigator
     });
+}
+
+// BlockBouncer tests
+{
+    const game = new BlockBouncer(400, 160, mockAudio);
+    assert.equal(game.bricks.length, 60);
+    assert.equal(game.ball.launched, false);
+
+    // Paddle clamp at both walls (including rapid holds)
+    game.setHeld('LEFT', true);
+    for (let i = 0; i < 120; i++) game.update();
+    assert.equal(game.paddle.x, game.margin);
+    game.setHeld('LEFT', false);
+
+    game.setHeld('RIGHT', true);
+    for (let i = 0; i < 200; i++) game.update();
+    assert.equal(game.paddle.x, game.width - game.margin - game.paddle.w);
+    game.setHeld('RIGHT', false);
+
+    // A launches ball once; pressing A mid-flight does not reset velocity
+    game.handleInput('A');
+    assert.equal(game.ball.launched, true);
+    const launchVx = game.ball.vx;
+    const launchVy = game.ball.vy;
+    game.ball.vx = 1.5;
+    game.ball.vy = 2;
+    game.handleInput('A');
+    assert.equal(game.ball.vx, 1.5);
+    assert.equal(game.ball.vy, 2);
+    assert.notEqual(launchVx, 0);
+    assert.ok(launchVy < 0);
+
+    // Top and side wall bounces
+    game.ball.x = game.margin - 2;
+    game.ball.y = 60;
+    game.ball.vx = -3;
+    game.ball.vy = 0;
+    game.stepBall(-1, 0);
+    assert.equal(game.ball.x, game.margin);
+    assert.ok(game.ball.vx > 0);
+
+    game.ball.x = game.width - game.margin - game.ball.size + 2;
+    game.ball.vx = 3;
+    game.stepBall(1, 0);
+    assert.ok(game.ball.vx < 0);
+
+    game.ball.x = 120;
+    game.ball.y = game.wallTop - 2;
+    game.ball.vy = -3;
+    game.stepBall(0, -1);
+    assert.equal(game.ball.y, game.wallTop);
+    assert.ok(game.ball.vy > 0);
+
+    // Brick hit removes brick and adds row score
+    const target = game.bricks[0]; // top row = 50 pts
+    const beforeScore = game.score;
+    game.ball.x = target.x + 2;
+    game.ball.y = target.y + target.h - 1;
+    game.ball.vx = 1;
+    game.ball.vy = -2;
+    game.stepBall(0, -1);
+    assert.equal(target.alive, false);
+    assert.equal(game.score, beforeScore + target.points);
+
+    // Bottom miss decrements lives and resets ball; 0 lives sets isGameOver
+    game.ball.y = game.height + 5;
+    game.stepBall(0, 1);
+    assert.equal(game.lives, 2);
+    assert.equal(game.ball.launched, false);
+    assert.equal(game.isGameOver, false);
+
+    game.lives = 1;
+    game.ball.launched = true;
+    game.ball.y = game.height + 5;
+    game.stepBall(0, 1);
+    assert.equal(game.lives, 0);
+    assert.equal(game.isGameOver, true);
+
+    // Clearing all bricks advances level, regenerates bricks, bumps speed, stays endless
+    const lvGame = new BlockBouncer(400, 160, mockAudio);
+    lvGame.bricks.forEach(br => { br.alive = false; });
+    lvGame.ball.launched = true;
+    lvGame.ball.x = 100;
+    lvGame.ball.y = 80;
+    lvGame.ball.vx = 0;
+    lvGame.ball.vy = -1;
+    lvGame.update();
+    assert.equal(lvGame.level, 2);
+    assert.ok(lvGame.speedScale > 1);
+    assert.equal(lvGame.bricks.every(br => br.alive), true);
+    assert.equal(lvGame.isVictory, false);
+    assert.doesNotThrow(() => lvGame.render(makeMockCtx()));
+}
+
+// StarShield tests
+{
+    const game = new StarShield(400, 160, mockAudio);
+    assert.equal(game.cities.length, 6);
+    assert.equal(game.wave, 1);
+
+    // Crosshair clamps inside playfield on all 4 sides
+    game.setHeld('LEFT', true);
+    for (let i = 0; i < 100; i++) game.update();
+    assert.equal(game.crosshair.x, game.marginX);
+    game.setHeld('LEFT', false);
+
+    game.setHeld('RIGHT', true);
+    for (let i = 0; i < 150; i++) game.update();
+    assert.equal(game.crosshair.x, game.width - game.marginX);
+    game.setHeld('RIGHT', false);
+
+    for (let i = 0; i < 40; i++) game.handleInput('UP');
+    assert.equal(game.crosshair.y, game.minCrossY);
+    for (let i = 0; i < 40; i++) game.handleInput('DOWN');
+    assert.equal(game.crosshair.y, game.maxCrossY);
+
+    // Interceptor detonates on arrival at target (isolated instance for determinism)
+    const dGame = new StarShield(400, 160, mockAudio);
+    dGame.crosshair.x = dGame.cities[2].x;
+    dGame.crosshair.y = 80;
+    assert.equal(dGame.fireInterceptor(), true);
+    assert.equal(dGame.interceptors[0].startX, dGame.cities[2].x);
+    assert.equal(dGame.fireInterceptor(), true);
+    assert.equal(dGame.fireInterceptor(), true);
+    assert.equal(dGame.fireInterceptor(), false); // capped at 3
+    assert.equal(dGame.interceptors.length, 3);
+
+    const m = dGame.interceptors[0];
+    m.x = m.targetX - 1;
+    m.y = m.targetY;
+    dGame.update();
+    assert.equal(dGame.explosions.length, 1);
+    assert.equal(dGame.interceptors.length, 2);
+
+    // Enemy inside blast radius is destroyed and awards +25 score
+    const exp = dGame.explosions[0];
+    dGame.enemies.push({
+        startX: exp.x, startY: 16, x: exp.x, y: exp.y,
+        targetX: exp.x, targetY: dGame.groundY, targetCity: dGame.cities[2],
+        vx: 0, vy: 1, speed: 1, alive: true
+    });
+    const prevScore = dGame.score;
+    dGame.update();
+    assert.equal(dGame.score, prevScore + 25);
+    assert.equal(dGame.enemies.length, 0);
+
+    // City hit removes that city; destroying all cities sets isGameOver
+    dGame.destroyCity(dGame.cities[0]);
+    assert.equal(dGame.cities[0].alive, false);
+    assert.equal(dGame.isGameOver, false);
+    for (let i = 1; i < 6; i++) dGame.destroyCity(dGame.cities[i]);
+    assert.equal(dGame.getAliveCities().length, 0);
+    assert.equal(dGame.isGameOver, true);
+
+    // Wave transition awards city bonus and increments wave after 2s lull
+    const wGame = new StarShield(400, 160, mockAudio);
+    wGame.spawnQueue = 0;
+    wGame.enemies = [];
+    wGame.update();
+    assert.equal(wGame.score, 600);
+    assert.equal(wGame.lullTimer, 120);
+    for (let i = 0; i < 120; i++) wGame.update();
+    assert.equal(wGame.wave, 2);
+    assert.doesNotThrow(() => wGame.render(makeMockCtx()));
 }
 
 console.log('All audit tests passed');
